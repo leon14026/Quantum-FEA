@@ -51,11 +51,15 @@ Independently assemble the global stiffness matrix, solve the restrained system 
 | 7 | Prepare README and lightweight interactive visualization | 10 |
 | | **Total** | **114** |
 
+Phase 0 allocates 4 hours to literature and inputs, 5 to mechanics, 3 to engineering references, 6 to QUBO implementation, 4 to verification and 3 to timing and protocol freeze. If needed, move up to five hours from Phase 7 visualization to Phase 0. Keep the 114-hour total and protect validation.
+
 Start with the [triangle regression test](EXPERIMENT_PROTOCOL.md#triangle-regression-test). Freeze the protocol before evaluating benchmark instances.
 
 ## Implementation outline
 
 Use Python with NumPy for mechanics, Gurobi or PuLP/CBC for the engineering MILP, dimod for QUBOs, dwave-samplers for simulated annealing, OpenJij for simulated quantum annealing and minorminer for embedding. Keep geometry definitions, solver configurations, raw samples, analysis scripts and regression tests separately versioned or linked by immutable identifiers.
+
+For exact QUBO checks, prefer Gurobi when available. Test access early. PuLP/CBC can solve a linearized model with auxiliary product variables. Small pilots can also use certified enumeration as described in the [protocol](EXPERIMENT_PROTOCOL.md#exact-verification).
 
 ## Literature starting points
 
