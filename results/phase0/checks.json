@@ -1,0 +1,806 @@
+{
+  "generated_utc": "2026-12-15T01:48:56+00:00",
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+    "packages": {
+      "numpy": "2.5.3",
+      "dimod": "0.12.24",
+      "dwave-samplers": "1.9.0",
+      "openjij": "0.13.0",
+      "pulp": "4.3.1",
+      "gurobipy": "14.0.0"
+    }
+  },
+  "triangle": {
+    "mechanics": {
+      "determinacy": {
+        "bars": 3,
+        "reactions": 3,
+        "joints": 3,
+        "count_ok": true,
+        "rank": 6,
+        "full_rank": true,
+        "condition_number": 4.070203243073538
+      },
+      "equilibrium_residual": 0.0,
+      "bar_forces": [
+        0.5,
+        -0.707107,
+        -0.707107
+      ],
+      "fea_agreement_worst": {
+        "deflection_rel": 4.440892098500626e-16,
+        "bar_force_abs": 3.3306690738754696e-16,
+        "reaction_abs": 3.3306690738754696e-16
+      }
+    },
+    "references": {
+      "designs": 27,
+      "feasible": 5,
+      "feasible_fraction": 0.185185,
+      "lightest_feasible": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "lightest_mass": 9.65685424949238,
+      "closest": [
+        [
+          2,
+          0,
+          2
+        ],
+        [
+          2,
+          2,
+          0
+        ]
+      ],
+      "closest_stiffness_error": 0.008805255205636908,
+      "milp": {
+        "cbc": {
+          "status": "GapLimit",
+          "certified": true,
+          "objective": 9.65685424949238,
+          "bound": 9.656854249492,
+          "gap": 3.9364823555417745e-14,
+          "design": [
+            1,
+            1,
+            1
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 9.65685424949238,
+          "bound": 9.65685424949238,
+          "gap": 0.0,
+          "design": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "formulations": [
+      {
+        "formulation": "Q1",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": null,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 2.7284841053187847e-12,
+        "certified_valid_minimum": 0.8592462403172056,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.8592462403173613,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.8592462403171339,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q2",
+        "lam_one": 10,
+        "lam_target": 25,
+        "bits": 4,
+        "centre": null,
+        "variables": 17,
+        "couplings": 120,
+        "density": 0.8823529411764706,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.5017147432499209,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.50171474324992,
+        "gurobi_design": [
+          1,
+          1,
+          1
+        ],
+        "brute_force_energy": 0.5017147432499058,
+        "brute_force_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "formulation": "Q3a",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": 1.0,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 2.7284841053187847e-12,
+        "certified_valid_minimum": 0.8592462403172056,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.8592462403173613,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.8592462403171339,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q3b",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": 1.0101010101010102,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 3.637978807091713e-12,
+        "certified_valid_minimum": 0.781812474000446,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.7818124740006169,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.7818124740006169,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q4",
+        "lam_one": 10,
+        "lam_target": 50,
+        "bits": 4,
+        "centre": null,
+        "variables": 13,
+        "couplings": 78,
+        "density": 1.0,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.5017147432499209,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.50171474324992,
+        "gurobi_design": [
+          1,
+          1,
+          1
+        ],
+        "brute_force_energy": 0.50171474324992,
+        "brute_force_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "pilot7": {
+    "mechanics": {
+      "determinacy": {
+        "bars": 7,
+        "reactions": 3,
+        "joints": 5,
+        "count_ok": true,
+        "rank": 10,
+        "full_rank": true,
+        "condition_number": 6.635817533808283
+      },
+      "equilibrium_residual": 1.1102230246251565e-16,
+      "bar_forces": [
+        0.233333,
+        -0.403887,
+        -0.628269,
+        0.31875,
+        -0.093169,
+        -0.600293,
+        -0.78125
+      ],
+      "fea_agreement_worst": {
+        "deflection_rel": 4.440892098500626e-16,
+        "bar_force_abs": 5.551115123125783e-16,
+        "reaction_abs": 6.090806871207456e-16
+      }
+    },
+    "references": {
+      "designs": 16384,
+      "feasible": 6044,
+      "feasible_fraction": 0.368896,
+      "lightest_feasible": [
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          2
+        ]
+      ],
+      "lightest_mass": 10.879941927218443,
+      "closest": [
+        [
+          2,
+          0,
+          3,
+          2,
+          1,
+          0,
+          2
+        ]
+      ],
+      "closest_stiffness_error": 4.757044311798353e-07,
+      "milp": {
+        "cbc": {
+          "status": "GapLimit",
+          "certified": true,
+          "objective": 10.879941927218443,
+          "bound": 10.879941927219,
+          "gap": 5.1266454481368655e-14,
+          "design": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            2
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 10.879941927218443,
+          "bound": 10.879941927218443,
+          "gap": 0.0,
+          "design": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "formulations": [
+      {
+        "formulation": "Q1",
+        "lam_one": 10,
+        "lam_target": 100,
+        "bits": null,
+        "centre": null,
+        "variables": 28,
+        "couplings": 378,
+        "density": 1.0,
+        "energy_check_max_abs": 1.1368683772161603e-12,
+        "certified_valid_minimum": 0.4489959761496627,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            3
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.4489959761496607,
+        "gurobi_design": [
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          3
+        ]
+      },
+      {
+        "formulation": "Q2",
+        "lam_one": 10,
+        "lam_target": 25,
+        "bits": 5,
+        "centre": null,
+        "variables": 38,
+        "couplings": 678,
+        "density": 0.9644381223328592,
+        "energy_check_max_abs": 6.821210263296962e-13,
+        "certified_valid_minimum": 0.40617839507936787,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          false
+        ],
+        "gurobi_energy": 0.40617839507933695,
+        "gurobi_design": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "formulation": "Q3b",
+        "lam_one": 10,
+        "lam_target": 100,
+        "bits": null,
+        "centre": 1.0101010101010102,
+        "variables": 28,
+        "couplings": 378,
+        "density": 1.0,
+        "energy_check_max_abs": 9.094947017729282e-13,
+        "certified_valid_minimum": 0.4521816568927581,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.4521816568927193,
+        "gurobi_design": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "formulation": "Q4",
+        "lam_one": 10,
+        "lam_target": 50,
+        "bits": 5,
+        "centre": null,
+        "variables": 33,
+        "couplings": 528,
+        "density": 1.0,
+        "energy_check_max_abs": 5.684341886080801e-13,
+        "certified_valid_minimum": 0.40617839507936787,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          false
+        ],
+        "gurobi_energy": 0.4061783950793654,
+        "gurobi_design": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "calibration_scan": [
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "feasible, not optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "infeasible"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      }
+    ]
+  }
+}

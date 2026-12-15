@@ -1,0 +1,163 @@
+"""Reproduce the Phase 0 checks and save them to results/phase0/checks.json.
+
+Usage: python scripts/phase0_checks.py
+"""
+
+from __future__ import annotations
+
+import json
+import platform
+import sys
+from datetime import datetime, timezone
+from importlib.metadata import version
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from qfea import fea, verify  # noqa: E402
+from qfea.exact import enumerate_all, milp_lightest  # noqa: E402
+from qfea.problem import load_instance  # noqa: E402
+from qfea.qubo import Formulation, build_bqm, decode, logical_size, midpoint_centre  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "results" / "phase0" / "checks.json"
+
+
+def mechanics(inst, n_random=50, seed=0):
+    rng = np.random.default_rng(seed)
+    statics = inst.truss.solve_statics()
+    worst = {"deflection_rel": 0.0, "bar_force_abs": 0.0, "reaction_abs": 0.0}
+    for _ in range(n_random):
+        A = inst.design_areas(rng.integers(0, len(inst.areas), inst.truss.n_bars))
+        ref = fea.solve(inst.truss, A)
+        worst["deflection_rel"] = max(worst["deflection_rel"], abs(ref["deflection"] / inst.truss.deflection(A) - 1))
+        worst["bar_force_abs"] = max(worst["bar_force_abs"], float(np.max(np.abs(ref["bar_forces"] - statics["bar_forces"]))))
+        worst["reaction_abs"] = max(worst["reaction_abs"], float(np.max(np.abs(ref["reactions"] - statics["reactions"]))))
+    return {
+        "determinacy": inst.truss.determinacy_report(),
+        "equilibrium_residual": statics["residual"],
+        "bar_forces": statics["bar_forces"].round(6).tolist(),
+        "fea_agreement_worst": worst,
+    }
+
+
+def references(inst):
+    ref = enumerate_all(inst)
+    milps = {s: milp_lightest(inst, s) for s in ("cbc", "gurobi")}
+    return {
+        "designs": ref["n_designs"],
+        "feasible": ref["n_feasible"],
+        "feasible_fraction": round(ref["feasible_fraction"], 6),
+        "lightest_feasible": ref["lightest_feasible"],
+        "lightest_mass": ref["lightest_mass"],
+        "closest": ref["closest"],
+        "closest_stiffness_error": ref["closest_error"],
+        "milp": {s: {k: m[k] for k in ("status", "certified", "objective", "bound", "gap", "design")} for s, m in milps.items()},
+    }
+
+
+def formulation_checks(inst, forms, brute=False):
+    rows = []
+    for form in forms:
+        bqm = build_bqm(inst, form)
+        cert = verify.certified_valid_minimum(inst, form)
+        gur = verify.gurobi_minimum(bqm)
+        row = {
+            "formulation": form.name,
+            "lam_one": form.lam_one,
+            "lam_target": form.lam_target,
+            "bits": form.bits,
+            "centre": form.centre,
+            **logical_size(bqm),
+            "energy_check_max_abs": verify.energy_check(inst, form, bqm, n_samples=500),
+            "certified_valid_minimum": cert["objective"],
+            "certificate_holds": cert["certified"],
+            "minimum_designs": cert["designs"],
+            "minimum_feasible": cert["feasible"],
+            "gurobi_energy": gur["energy"],
+            "gurobi_design": decode(inst, form, gur["sample"])["design"],
+        }
+        if brute:
+            bf = verify.brute_force(bqm)
+            row["brute_force_energy"] = bf["energy"]
+            row["brute_force_designs"] = sorted({decode(inst, form, s)["design"] for s in bf["samples"]}, key=str)
+        rows.append(row)
+    return rows
+
+
+def calibration_scan(inst):
+    """Does the exact QUBO minimum recover the true lightest feasible design?"""
+    best = enumerate_all(inst)["lightest_feasible"]
+    table = []
+    for bits in (3, 5, 7):
+        for lam in (50, 100, 200, 400, 800, 1600, 3200):
+            for kind, weight in (("Q4", lam), ("Q2", lam / 2)):
+                cert = verify.certified_valid_minimum(inst, Formulation(kind, 1e4, weight, bits=bits))
+                if set(cert["designs"]) <= set(best):
+                    outcome = "optimal"
+                elif all(cert["feasible"]):
+                    outcome = "feasible, not optimal"
+                else:
+                    outcome = "infeasible"
+                table.append({"formulation": kind, "bits": bits, "lam_target_Q4_equiv": lam, "outcome": outcome})
+    return table
+
+
+def main():
+    tri = load_instance(ROOT / "cases" / "triangle.json")
+    pilot = load_instance(ROOT / "cases" / "pilot7.json")
+    report = {
+        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "packages": {p: version(p) for p in ("numpy", "dimod", "dwave-samplers", "openjij", "pulp", "gurobipy")},
+        },
+        "triangle": {
+            "mechanics": mechanics(tri),
+            "references": references(tri),
+            "formulations": formulation_checks(
+                tri,
+                [
+                    Formulation("Q1", 10, 1000),
+                    Formulation("Q2", 10, 25, bits=4),
+                    Formulation("Q3", 10, 1000, centre=1.0, label="Q3a"),
+                    Formulation("Q3", 10, 1000, centre=midpoint_centre(tri), label="Q3b"),
+                    Formulation("Q4", 10, 50, bits=4),
+                ],
+                brute=True,
+            ),
+        },
+        "pilot7": {
+            "mechanics": mechanics(pilot),
+            "references": references(pilot),
+            "formulations": formulation_checks(
+                pilot,
+                [
+                    Formulation("Q1", 10, 100),
+                    Formulation("Q2", 10, 25, bits=5),
+                    Formulation("Q3", 10, 100, centre=midpoint_centre(pilot), label="Q3b"),
+                    Formulation("Q4", 10, 50, bits=5),
+                ],
+            ),
+            "calibration_scan": calibration_scan(pilot),
+        },
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(report, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    for case in ("triangle", "pilot7"):
+        r = report[case]["references"]
+        print(f"{case}: {r['feasible']}/{r['designs']} feasible, lightest {r['lightest_feasible']}, closest {r['closest']}")
+        for row in report[case]["formulations"]:
+            print(
+                f"  {row['formulation']:4s} vars={row['variables']:3d} energy_err={row['energy_check_max_abs']:.1e} "
+                f"min={row['certified_valid_minimum']:.6f} cert={row['certificate_holds']} gurobi={row['gurobi_energy']:.6f} "
+                f"designs={row['minimum_designs']} feasible={row['minimum_feasible']}"
+            )
+
+
+if __name__ == "__main__":
+    main()

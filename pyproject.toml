@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qfea"
+version = "0.1.0"
+description = "QUBO formulations for stiffness-constrained discrete truss sizing"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "dimod>=0.12",
+    "dwave-samplers>=1.4",
+    "openjij>=0.13",
+    "pulp[cbc]>=4.3",
+]
+
+[project.optional-dependencies]
+gurobi = ["gurobipy>=12"]
+test = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["qfea"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
