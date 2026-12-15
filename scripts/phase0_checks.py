@@ -20,6 +20,7 @@ from qfea import fea, verify  # noqa: E402
 from qfea.exact import enumerate_all, milp_lightest  # noqa: E402
 from qfea.inputs import EngineeringInputs  # noqa: E402
 from qfea.problem import load_instance  # noqa: E402
+from qfea.targets import instance_at, weight_needed  # noqa: E402
 from qfea.qubo import Formulation, build_bqm, decode, logical_size, midpoint_centre  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +77,21 @@ def lattice_checks():
         if path.parent.name == "pilot":
             milps = {sv: milp_lightest(inst, sv) for sv in ("cbc", "gurobi")}
             entry["milp_bone_target"] = {sv: {k: m[k] for k in ("status", "certified", "objective", "gap", "design")} for sv, m in milps.items()}
+            entry["targets"] = {}
+            for level in ("easy", "medium", "hard", "bone"):
+                ti = instance_at(path, level)
+                refs = {sv: milp_lightest(ti, sv) for sv in ("cbc", "gurobi")}
+                g = refs["gurobi"]
+                entry["targets"][level] = {
+                    "K": ti.K_target,
+                    "lightest_mass": g["objective"],
+                    "lightest_over_m_ref": g["objective"] / ti.heaviest_mass(),
+                    "certified": {sv: r["certified"] for sv, r in refs.items()},
+                    "cbc_gurobi_mass_diff": abs(refs["cbc"]["objective"] - g["objective"]),
+                    "design": g["design"],
+                    "z_opt": ti.z(g["design"]),
+                    "weight_needed": weight_needed(ti, g["objective"]),
+                }
             if inst.n_valid_designs() <= 1_000_000:
                 ref = enumerate_all(inst)
                 entry["enumeration_bone_target"] = {k: ref[k] for k in ("n_designs", "n_feasible", "lightest_feasible", "lightest_mass")}
@@ -177,9 +193,12 @@ def main():
     OUT.write_text(json.dumps(report, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     print(f"wrote {OUT.relative_to(ROOT)}")
     for name, e in report["lattice_cases"].items():
-        milp = e.get("milp_bone_target", {}).get("gurobi")
-        print(f"{name}: determinate={e['determinate']} fea_rel_err={e['fea_agreement_worst']['deflection_rel']:.1e}"
-              + (f" lightest(bone)={milp['status']} {milp['objective']}" if milp else ""))
+        print(f"{name}: determinate={e['determinate']} fea_rel_err={e['fea_agreement_worst']['deflection_rel']:.1e}")
+        for level, t in e.get("targets", {}).items():
+            w = t["weight_needed"]
+            print(f"    {level:6s} K={t['K']:7.0f} lightest={t['lightest_mass']:.4f} g ({t['lightest_over_m_ref']:.2f} m_ref) "
+                  f"certified={t['certified']} weight needed={w['weight']:.3g}"
+                  + (f" near miss {w['near_miss_mass_saving']:.1%} lighter, {w['near_miss_stiffness_outside_band']:.3%} outside band" if "near_miss_design" in w else f" ({w.get('note')})"))
     for case in ("triangle", "pilot7"):
         r = report[case]["references"]
         print(f"{case}: {r['feasible']}/{r['designs']} feasible, lightest {r['lightest_feasible']}, closest {r['closest']}")

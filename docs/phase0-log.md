@@ -8,7 +8,8 @@ Working notes for Phase 0 (see [EXPERIMENT_PROTOCOL.md](../EXPERIMENT_PROTOCOL.m
 pip install -r requirements.txt
 python scripts/build_cases.py          # regenerates cases/pilot7.json from the inputs
 python scripts/build_geometries.py     # regenerates cases/eval, cases/pilot and cases/geometry_log.json
-python -m pytest                       # 78 tests, about 6 s
+python scripts/build_targets.py        # regenerates cases/targets.json (about 12 s)
+python -m pytest                       # 91 tests, about 20 s
 python scripts/phase0_checks.py        # writes results/phase0/checks.json
 python scripts/geometry_rationale.py   # writes results/phase0/geometry_rationale.json
 ```
@@ -27,7 +28,7 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | QUBO energies vs direct formulas, including offsets | Done for Q1, Q2, Q3a, Q3b, Q4 |
 | Unrestricted search for invalid and tied minima | Done on the triangle; certified on the pilot |
 | Slack precision checks | Bounds verified; slack depth and mass threshold g not yet chosen |
-| Pilot difficulty varies; timing projection; fallback decision | Pilot geometries built; target-selection rules, timing and fallback not started |
+| Pilot difficulty varies; timing projection; fallback decision | Target rules set and pilot targets solved; timing and fallback not started |
 | Lock instance split, parameters, metrics, compute limits | Not started |
 
 ## Decisions
@@ -43,6 +44,8 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | 2026-12-14 | Sizes 9, 14, 27 and 44 bars (replacing the candidate 7, 13, 25 and 49), strut tilt 0.3, jitter ±10%, acceptance checks and seed streams as in the protocol's geometry section | Owner |
 | 2026-12-14 | Pilot7 kept as a regression test only; calibration uses the lattice pilots | Owner |
 | 2026-12-14 | Johnson curve for stocky struts in the buckling screen | Owner |
+| 2026-12-15 | Target rules: shares 10%, 1% and 0.1% of random valid designs, stiff side, exact up to 10⁶ designs else 10⁶ seeded samples; weight needed recorded per instance | Owner |
+| 2026-12-15 | Bone showcase run: best calibrated formulation, both annealers, 18 eligible evaluation geometries, 30 seeds (1,080 runs) | Owner |
 
 Sources and caveats for every value are in [`inputs/engineering_v1.json`](../inputs/engineering_v1.json).
 
@@ -78,6 +81,7 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 | `qfea/fea.py` | Independent direct-stiffness solver (never uses the equilibrium matrix) |
 | `qfea/catalogue.py` | Circular areas, stress screening, Euler and Johnson buckling |
 | `qfea/geometry.py` | Storey-lattice generator and acceptance checks |
+| `qfea/targets.py` | Difficulty shares, stiff-side target search, instance at a level, weight needed |
 | `qfea/inputs.py` | Approved inputs, derived K* and load, scaling a shape to the specimen |
 | `qfea/problem.py` | Instance: catalogue, target K*, tolerance t, normalized coefficients |
 | `qfea/exact.py` | Enumeration and MILP (CBC via PuLP, Gurobi) for the lightest design in the band |
@@ -92,6 +96,7 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 - The virtual load is the applied pattern scaled to unit resultant, so every deflection coefficient F_i f_i L_i/(E A) equals F_i² L_i/(P E A) ≥ 0.
 - Buckling: pinned ends (K = 1), safety factor 1.5 on the critical load. Johnson applies below slenderness π√(2E/σ_y) = 53.5, which is length/diameter 13.4 for this alloy; Euler applies above it.
 - Instance.n_valid_designs uses exact Python integers (an int64 product wrapped to 0 at 44 bars).
+- Weight needed counts a design as lighter only if it is at least 1e-6 (relative) lighter than the optimum. A 1e-9 margin was inside Gurobi's feasibility tolerance and let the optimum itself, or mass ties, through. The 44-bar pilot has such ties because its equal-length base ties can swap sizes. On the exactly enumerable 9-bar pilot, the bisection matches brute force to about 1e-12.
 - Designs are tuples of catalogue indices, one per bar.
 - m_ref defaults to the mass of the heaviest valid design.
 - Ties: relative 1e-9 for engineering objectives, absolute 1e-9 for QUBO energies.
@@ -118,7 +123,18 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 | 27 | 4 × 4 | 104–107 | 13 | 5 of 5 | 3.1 |
 | 44 | 5 × 5 | 166–176 | 7 | 4 of 5 | 2.5 |
 
-All rejections were bars carrying under 2% of the load. The two evaluation cases whose range misses the bone target (eval_14b_s00000, eval_44b_s00004) are labelled, not dropped. All 24 cases match the independent FEA to about 1e-14. Exact bone-target references are computed for the four pilots only (CBC and Gurobi agree); evaluation optima stay unopened until the target-selection rules are set.
+All rejections were bars carrying under 2% of the load. The two evaluation cases whose range misses the bone target (eval_14b_s00000, eval_44b_s00004) are labelled, not dropped. All 24 cases match the independent FEA to about 1e-14. Exact bone-target references are computed for the four pilots only (CBC and Gurobi agree); evaluation optima stay unopened until calibration is frozen.
+
+**Targets** (`cases/targets.json`, generated by `scripts/build_targets.py`): every case has all three levels, and none was unreachable (the most common stiffness held 44–67% of designs). Across the 20 evaluation geometries the bone target's share ranges from 0 (two geometries, out of range) to 67%; 18 geometries are eligible for the showcase. Pilot references, all certified by both CBC and Gurobi:
+
+| Pilot | Easy | Medium | Hard | Bone | Weight needed (easy / medium / hard / bone) |
+| --- | --- | --- | --- | --- | --- |
+| 9 bars | 2,906 N/mm | 3,404 | 3,674 | 3,440 (share 0.8%) | 27 / 81 / 9,200 / 173,000 |
+| 14 bars | 3,768 | 4,553 | 5,144 | 3,440 (21%) | 57 / 21,000 / 72 / 175 |
+| 27 bars | 3,352 | 3,840 | 4,240 | 3,440 (7%) | 36 / 49 / 3,300 / 85 |
+| 44 bars | 4,311 | 4,900 | 5,369 | 3,440 (60%) | 1,060 / 53,000 / 162 / 1,550 |
+
+In every pilot target the optimum sits at the flexible edge of the band, so the stiffness constraint binds. Evaluation optima and weights are deliberately not computed yet.
 
 **Superseded nondimensional pilot** (`cases/pilot7_nondim.json`): the same shape without units or screening, kept for the record.
 
@@ -141,19 +157,21 @@ so one lighter design that only just misses the band can demand a very large wei
 | Nondimensional | 4.4% lighter, misses by 0.004 in z | > 1,100 | Infeasible below a weight of 1,600; optimal only at 1,600+ with 7 slack bits |
 | Real units, Euler screening | 5.7% lighter, misses by 0.105 in z | > 2 | Optimal at every weight (50–3,200) and slack depth (3, 5, 7 bits) tested |
 | Real units, Johnson screening | No lighter admissible design exists | Any | Optimal at every weight and slack depth tested |
-| 9-bar lattice pilot | 1.9% lighter, misses by 0.0003 in z | > 170,000 | Not yet run |
+| 9-bar lattice pilot, bone target | 1.9% lighter, misses by 0.0003 in z | > 170,000 | Not yet run |
+| 16 lattice pilot targets | 0.1–2% lighter, stiffness 0.005–1.9% outside the band | 27 to 173,000 | Not yet run |
 
 The earlier warning sign therefore came from one near-miss design in the nondimensional pilot, not from the formulations themselves. Calibration difficulty is an instance property worth measuring for every benchmark instance (for example, the smallest band miss among lighter designs). This is a calibration input, not a result.
 
-The 9-bar lattice pilot already has 15,552 admissible designs, and one 1.9% lighter design misses the band by only 0.0003 in z. Making the exact QUBO minimum equal the engineering optimum there would need a target weight above 170,000, which would swamp the mass term. Larger lattices have more designs near the band edge, so this is likely the norm rather than the exception. It bears on the near-optimal success threshold and on mass threshold g, and should inform the target-selection rules.
+The 9-bar lattice pilot already has 15,552 admissible designs, and one 1.9% lighter design misses the band by only 0.0003 in z. Making the exact QUBO minimum equal the engineering optimum there would need a target weight above 170,000, which would swamp the mass term. Larger lattices have more designs near the band edge, so this is likely the norm rather than the exception. It bears on the near-optimal success threshold and on mass threshold g.
+
+Across the 16 pilot targets the weight needed spans about four orders of magnitude, with no pattern by difficulty level or size. It depends on whether some lighter design happens to sit just outside the band edge, and small target shifts change it a lot (moving the 14-bar easy target by under 0.1% changed it from 57 to 38). So no single calibrated weight can make every formulation's minimum the true optimum. The protocol therefore records the weight needed per instance and splits results by it. (An earlier quick estimate of about 75 million for one target came from the tolerance bug noted above; the corrected value is 38.)
 
 Uncalibrated smoke runs on the nondimensional pilot (weight 1,600, 7 bits, 100 reads, 1,000 sweeps, default schedules) found no true optimum with either sampler. Schedules and budgets are not tuned yet, so this says nothing about the solvers.
 
 ## Decisions still needed from the owner
 
-1. Target-selection rules for the three difficulty levels per geometry (next proposal).
-2. Normalized mass threshold g for the slack precision rule.
-3. Compute window and hardware for the timing pilot.
+1. Normalized mass threshold g for the slack precision rule and the near-optimal success threshold.
+2. Compute window and hardware for the timing pilot.
 
 ## Owner tasks
 
