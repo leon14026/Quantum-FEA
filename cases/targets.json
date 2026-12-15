@@ -22,30 +22,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2956.218898011477,
-        "share": 0.4440375434027778
+        "K": 2956.406576628931,
+        "share": 0.4440646701388889
       },
       "lightest_design_K": 1982.0648621680832,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4099.568811800101,
-          "K_over_reference": 1.1917351197093315,
+          "K": 4099.54208982527,
+          "K_over_reference": 1.1917273516933924,
           "share": 0.10001627604166667,
+          "K_stretch": [
+            4099.5153680246185,
+            4099.568811800101
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4894.285207106645,
-          "K_over_reference": 1.4227573276472807,
+          "K": 4894.083848259503,
+          "K_over_reference": 1.4226987930986927,
           "share": 0.010009765625,
+          "K_stretch": [
+            4893.88249769659,
+            4894.285207106645
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5421.98789779043,
-          "K_over_reference": 1.5761592726134972,
+          "K": 5419.519295940953,
+          "K_over_reference": 1.5754416557967887,
           "share": 0.001003689236111111,
+          "K_stretch": [
+            5417.051818032585,
+            5421.98789779043
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -60,30 +72,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 4108.54879887708,
-        "share": 0.5061577690972222
+        "K": 4108.682612072908,
+        "share": 0.5062391493055556
       },
       "lightest_design_K": 2825.956152229503,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 5632.023590457363,
-          "K_over_reference": 1.6372161600166752,
+          "K": 5631.726471898963,
+          "K_over_reference": 1.6371297883427218,
           "share": 0.10001627604166667,
+          "K_stretch": [
+            5631.429369015114,
+            5632.023590457363
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 6695.687470551927,
-          "K_over_reference": 1.9464207763232344,
+          "K": 6695.278596137396,
+          "K_over_reference": 1.946301917481801,
           "share": 0.010009765625,
+          "K_stretch": [
+            6694.86974669092,
+            6695.687470551927
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 7429.032318776767,
-          "K_over_reference": 2.1596024182490603,
+          "K": 7428.608837589406,
+          "K_over_reference": 2.159479313252734,
           "share": 0.001003689236111111,
+          "K_stretch": [
+            7428.185380541973,
+            7429.032318776767
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -98,30 +122,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2445.559674575701,
-        "share": 0.45121742112482854
+        "K": 2445.500383863667,
+        "share": 0.4513888888888889
       },
       "lightest_design_K": 1777.5030942197943,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3464.080581187593,
-          "K_over_reference": 1.0070001689498818,
+          "K": 3463.9804230333634,
+          "K_over_reference": 1.006971053207373,
           "share": 0.1000514403292181,
+          "K_stretch": [
+            3463.880267775042,
+            3464.0805811875925
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4094.5066536728737,
-          "K_over_reference": 1.1902635621142075,
+          "K": 4093.1914850863895,
+          "K_over_reference": 1.1898812456646481,
           "share": 0.010030864197530864,
+          "K_stretch": [
+            4091.8767389362474,
+            4094.5066536728737
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 4418.538991353833,
-          "K_over_reference": 1.2844590091144863,
+          "K": 4410.405722674378,
+          "K_over_reference": 1.2820946868239471,
           "share": 0.00102880658436214,
+          "K_stretch": [
+            4402.287425020309,
+            4418.538991353833
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -136,30 +172,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2679.528601874342,
-        "share": 0.3595679012345679
+        "K": 2680.0636168801843,
+        "share": 0.3597125771604938
       },
       "lightest_design_K": 1660.5731768859011,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3659.0039230313823,
-          "K_over_reference": 1.0636639311137739,
+          "K": 3658.864755157754,
+          "K_over_reference": 1.0636234753365565,
           "share": 0.10001929012345678,
+          "K_stretch": [
+            3658.725592577287,
+            3659.003923031382
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4413.3963205344435,
-          "K_over_reference": 1.2829640466669894,
+          "K": 4413.239950463374,
+          "K_over_reference": 1.2829185902509808,
           "share": 0.010030864197530864,
+          "K_stretch": [
+            4413.083585932617,
+            4413.3963205344435
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 4844.822339070395,
-          "K_over_reference": 1.4083785869390684,
+          "K": 4842.649197154486,
+          "K_over_reference": 1.407746859637932,
           "share": 0.0010127314814814814,
+          "K_stretch": [
+            4840.477029999974,
+            4844.822339070395
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -174,30 +222,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3473.4392680981164,
-        "share": 0.4979112413194444
+        "K": 3473.702900056584,
+        "share": 0.498046875
       },
       "lightest_design_K": 2441.938182698304,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4819.283395360761,
-          "K_over_reference": 1.4009544753955698,
+          "K": 4819.216104421981,
+          "K_over_reference": 1.4009349140761573,
           "share": 0.10001627604166667,
+          "K_stretch": [
+            4819.148814422776,
+            4819.283395360761
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 5786.862857026809,
-          "K_over_reference": 1.6822275747170956,
+          "K": 5785.658099803192,
+          "K_over_reference": 1.6818773545939512,
           "share": 0.010009765625,
+          "K_stretch": [
+            5784.453593395952,
+            5786.862857026809
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 6476.127969408595,
-          "K_over_reference": 1.8825953399443591,
+          "K": 6475.4163348595,
+          "K_over_reference": 1.8823884694359012,
           "share": 0.001003689236111111,
+          "K_stretch": [
+            6474.704778508943,
+            6476.127969408595
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -212,30 +272,42 @@
         "has_feasible_design": false
       },
       "peak": {
-        "K": 7010.784898465899,
-        "share": 0.491585
+        "K": 7006.9810649857045,
+        "share": 0.491603
       },
       "lightest_design_K": 4490.33498912629,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 9584.885106475049,
-          "K_over_reference": 2.7863038100218165,
+          "K": 9584.884613664262,
+          "K_over_reference": 2.786303666762867,
           "share": 0.1,
+          "K_stretch": [
+            9584.884120853501,
+            9584.885106475049
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 11492.966926934361,
-          "K_over_reference": 3.340978757829756,
+          "K": 11492.95095113016,
+          "K_over_reference": 3.340974113700628,
           "share": 0.01,
+          "K_stretch": [
+            11492.934975348166,
+            11492.966926934361
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 12975.220862069009,
-          "K_over_reference": 3.7718665296712235,
+          "K": 12975.055684404639,
+          "K_over_reference": 3.7718185129083253,
           "share": 0.001,
+          "K_stretch": [
+            12974.89050884302,
+            12975.220862069009
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -250,30 +322,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 4619.127643226797,
-        "share": 0.455808
+        "K": 4628.519682851997,
+        "share": 0.455814
       },
       "lightest_design_K": 2976.0393697107615,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 6482.413193091946,
-          "K_over_reference": 1.8844224398523097,
+          "K": 6482.412365542241,
+          "K_over_reference": 1.8844221992855352,
           "share": 0.1,
+          "K_stretch": [
+            6482.4115379926425,
+            6482.413193091946
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 7880.314058489736,
-          "K_over_reference": 2.2907889704912026,
+          "K": 7880.250193315348,
+          "K_over_reference": 2.2907704050335314,
           "share": 0.01,
+          "K_stretch": [
+            7880.186328658549,
+            7880.314058489736
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 8885.263824870122,
-          "K_over_reference": 2.5829255304855008,
+          "K": 8885.23238589506,
+          "K_over_reference": 2.582916391248564,
           "share": 0.001,
+          "K_stretch": [
+            8885.20094703124,
+            8885.263824870122
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -288,30 +372,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3241.1782798517866,
-        "share": 0.501005
+        "K": 3241.2341920620656,
+        "share": 0.501014
       },
       "lightest_design_K": 2092.7545052572486,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4428.721076321591,
-          "K_over_reference": 1.287418917535346,
+          "K": 4428.719462650313,
+          "K_over_reference": 1.2874184484448585,
           "share": 0.1,
+          "K_stretch": [
+            4428.717848979624,
+            4428.721076321591
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 5308.327610049114,
-          "K_over_reference": 1.543118491293347,
+          "K": 5308.312470417801,
+          "K_over_reference": 1.5431140902377327,
           "share": 0.01,
+          "K_stretch": [
+            5308.297330829668,
+            5308.327610049114
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5973.277685942176,
-          "K_over_reference": 1.7364179319599347,
+          "K": 5973.192465589801,
+          "K_over_reference": 1.7363931586016863,
           "share": 0.001,
+          "K_stretch": [
+            5973.107246453259,
+            5973.277685942176
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -326,30 +422,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2565.300181445125,
-        "share": 0.483838
+        "K": 2563.9805548504905,
+        "share": 0.483868
       },
       "lightest_design_K": 1627.0080236561623,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3524.607151332682,
-          "K_over_reference": 1.0245951021315935,
+          "K": 3524.6071018599737,
+          "K_over_reference": 1.0245950877499923,
           "share": 0.1,
+          "K_stretch": [
+            3524.6070523872663,
+            3524.6071513326815
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4252.241831910687,
-          "K_over_reference": 1.236116811601944,
+          "K": 4252.236113504019,
+          "K_over_reference": 1.2361151492744242,
           "share": 0.01,
+          "K_stretch": [
+            4252.23039510079,
+            4252.24183191494
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 4802.660478128859,
-          "K_over_reference": 1.396122232014203,
+          "K": 4802.515021661346,
+          "K_over_reference": 1.3960799481573678,
           "share": 0.001,
+          "K_stretch": [
+            4802.369569599221,
+            4802.660478128859
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -364,30 +472,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3878.600590163445,
-        "share": 0.430339
+        "K": 3878.637691317136,
+        "share": 0.430343
       },
       "lightest_design_K": 2461.697467510464,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 5533.551205418298,
-          "K_over_reference": 1.6085904666913657,
+          "K": 5533.550552085904,
+          "K_over_reference": 1.6085902767691582,
           "share": 0.1,
+          "K_stretch": [
+            5533.5498987535875,
+            5533.551205418298
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 6789.589414041333,
-          "K_over_reference": 1.973717852918992,
+          "K": 6789.578792214324,
+          "K_over_reference": 1.9737147651785825,
           "share": 0.01,
+          "K_stretch": [
+            6789.568170403932,
+            6789.589414041333
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 7686.124825502905,
-          "K_over_reference": 2.234338612064798,
+          "K": 7686.058192783355,
+          "K_over_reference": 2.2343192420881843,
           "share": 0.001,
+          "K_stretch": [
+            7685.991560641459,
+            7686.124825502905
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -402,30 +522,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3996.482433833352,
-        "share": 0.457688
+        "K": 3996.342541773457,
+        "share": 0.457716
       },
       "lightest_design_K": 2352.4726245688107,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 5406.9201046786375,
-          "K_over_reference": 1.5717791001972783,
+          "K": 5406.919988920377,
+          "K_over_reference": 1.5717790665466214,
           "share": 0.1,
+          "K_stretch": [
+            5406.919873162118,
+            5406.9201046786375
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 6371.71731975003,
-          "K_over_reference": 1.8522434069040783,
+          "K": 6371.711911660045,
+          "K_over_reference": 1.8522418347848968,
           "share": 0.01,
+          "K_stretch": [
+            6371.70650357465,
+            6371.71731975003
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 7088.571619086799,
-          "K_over_reference": 2.0606312846182555,
+          "K": 7088.455032713249,
+          "K_over_reference": 2.0605973932305957,
           "share": 0.001,
+          "K_stretch": [
+            7088.338448257206,
+            7088.571619086798
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -440,30 +572,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2021.6001265439625,
-        "share": 0.536238
+        "K": 2021.7582321996263,
+        "share": 0.536269
       },
       "lightest_design_K": 1265.212304120934,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 2710.581941870081,
-          "K_over_reference": 0.787959866822698,
+          "K": 2710.581509919506,
+          "K_over_reference": 0.7879597412556704,
           "share": 0.1,
+          "K_stretch": [
+            2710.5810779689996,
+            2710.581941870081
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 3165.622580534739,
-          "K_over_reference": 0.9202391222484706,
+          "K": 3165.617901942027,
+          "K_over_reference": 0.9202377621924497,
           "share": 0.01,
+          "K_stretch": [
+            3165.613223356229,
+            3165.6225805347394
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 3515.731253594755,
-          "K_over_reference": 1.022014899300801,
+          "K": 3515.4967447884587,
+          "K_over_reference": 1.0219467281361798,
           "share": 0.001,
+          "K_stretch": [
+            3515.262251624535,
+            3515.731253594755
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -478,30 +622,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3311.197763760141,
-        "share": 0.504083
+        "K": 3318.9033270391656,
+        "share": 0.504116
       },
       "lightest_design_K": 1971.6917442297697,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4442.6698950738555,
-          "K_over_reference": 1.2914738067075162,
+          "K": 4442.669028040737,
+          "K_over_reference": 1.2914735546630052,
           "share": 0.1,
+          "K_stretch": [
+            4442.668161007788,
+            4442.6698950738555
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 5168.415094414717,
-          "K_over_reference": 1.5024462483763712,
+          "K": 5168.395024745087,
+          "K_over_reference": 1.5024404141700833,
           "share": 0.01,
+          "K_stretch": [
+            5168.37495515339,
+            5168.415094414717
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5721.37428638452,
-          "K_over_reference": 1.6631901995303837,
+          "K": 5721.318132548586,
+          "K_over_reference": 1.6631738757408678,
           "share": 0.001,
+          "K_stretch": [
+            5721.261979263787,
+            5721.37428638452
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -516,30 +672,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2426.494360221308,
-        "share": 0.542645
+        "K": 2426.381685516931,
+        "share": 0.542664
       },
       "lightest_design_K": 1490.7585994861581,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3207.1106593040104,
-          "K_over_reference": 0.9322996102627937,
+          "K": 3207.107230367418,
+          "K_over_reference": 0.9322986134789006,
           "share": 0.1,
+          "K_stretch": [
+            3207.103801434492,
+            3207.1106593040104
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 3708.1654569215875,
-          "K_over_reference": 1.077955074686508,
+          "K": 3708.118664077207,
+          "K_over_reference": 1.0779414721154672,
           "share": 0.01,
+          "K_stretch": [
+            3708.0718718232993,
+            3708.1654569215875
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 4097.386699155292,
-          "K_over_reference": 1.1911007846381663,
+          "K": 4097.311912767107,
+          "K_over_reference": 1.1910790444090427,
           "share": 0.001,
+          "K_stretch": [
+            4097.237127739841,
+            4097.38669915939
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -554,30 +722,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3093.8636279017537,
-        "share": 0.549263
+        "K": 3094.5560740630394,
+        "share": 0.549293
       },
       "lightest_design_K": 1874.8198858399317,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4100.326564438362,
-          "K_over_reference": 1.1919553966390586,
+          "K": 4100.32556692909,
+          "K_over_reference": 1.1919551066654333,
           "share": 0.1,
+          "K_stretch": [
+            4100.324569420063,
+            4100.326564438362
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4747.40837961151,
-          "K_over_reference": 1.3800605754684623,
+          "K": 4747.384653882549,
+          "K_over_reference": 1.3800536784542294,
           "share": 0.01,
+          "K_stretch": [
+            4747.36092827216,
+            4747.40837961151
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5248.280251545762,
-          "K_over_reference": 1.5256628638214427,
+          "K": 5248.2555434746755,
+          "K_over_reference": 1.5256556812426383,
           "share": 0.001,
+          "K_stretch": [
+            5248.230835519911,
+            5248.280251545762
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -592,30 +772,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2302.9866214787403,
-        "share": 0.63974
+        "K": 2303.070715609759,
+        "share": 0.639754
       },
       "lightest_design_K": 1402.5990660140924,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 2959.9264866990525,
-          "K_over_reference": 0.8604437461334455,
+          "K": 2959.9223858185387,
+          "K_over_reference": 0.8604425540170171,
           "share": 0.1,
+          "K_stretch": [
+            2959.9182849437057,
+            2959.9264866990525
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 3352.612651764816,
-          "K_over_reference": 0.9745967010944232,
+          "K": 3352.612605092898,
+          "K_over_reference": 0.9745966875270052,
           "share": 0.01,
+          "K_stretch": [
+            3352.61255842098,
+            3352.612651764816
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 3663.184767277008,
-          "K_over_reference": 1.0648792928130837,
+          "K": 3663.1578172548298,
+          "K_over_reference": 1.0648714585043109,
           "share": 0.001,
+          "K_stretch": [
+            3663.1308674309225,
+            3663.184767277008
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -630,30 +822,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 1974.0102052720854,
-        "share": 0.649518
+        "K": 1974.2609689203962,
+        "share": 0.649545
       },
       "lightest_design_K": 1166.993629916812,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 2524.3718458353337,
-          "K_over_reference": 0.7338290249521319,
+          "K": 2524.3713371211434,
+          "K_over_reference": 0.7338288770700998,
           "share": 0.1,
+          "K_stretch": [
+            2524.370828407056,
+            2524.3718458353337
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 2850.687956589691,
-          "K_over_reference": 0.8286883594737474,
+          "K": 2850.6844665055382,
+          "K_over_reference": 0.8286873449144007,
           "share": 0.01,
+          "K_stretch": [
+            2850.6809764256586,
+            2850.687956589691
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 3113.3594700674203,
-          "K_over_reference": 0.9050463575777384,
+          "K": 3113.355409549504,
+          "K_over_reference": 0.9050451771946233,
           "share": 0.001,
+          "K_stretch": [
+            3113.3513490368837,
+            3113.3594700674203
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -668,30 +872,42 @@
         "has_feasible_design": false
       },
       "peak": {
-        "K": 1391.4666878357389,
-        "share": 0.71019
+        "K": 1391.557602181106,
+        "share": 0.710209
       },
       "lightest_design_K": 908.261211419254,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 1752.3603441275693,
-          "K_over_reference": 0.5094070767812702,
+          "K": 1752.3574791839126,
+          "K_over_reference": 0.5094062439488118,
           "share": 0.1,
+          "K_stretch": [
+            1752.3546142449397,
+            1752.360344127569
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 1954.6849317372505,
-          "K_over_reference": 0.5682223638771077,
+          "K": 1954.6829138612147,
+          "K_over_reference": 0.5682217772852368,
           "share": 0.01,
+          "K_stretch": [
+            1954.680895987262,
+            1954.6849317372505
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 2116.208427438996,
-          "K_over_reference": 0.6151768684415686,
+          "K": 2116.141055569713,
+          "K_over_reference": 0.6151572835958468,
           "share": 0.001,
+          "K_stretch": [
+            2116.0736858452888,
+            2116.208427438996
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -706,30 +922,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 4233.436506849947,
-        "share": 0.683491
+        "K": 4233.737216008899,
+        "share": 0.683506
       },
       "lightest_design_K": 2462.544091334658,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 5366.132661348328,
-          "K_over_reference": 1.5599222852756767,
+          "K": 5366.130680921582,
+          "K_over_reference": 1.5599217095702274,
           "share": 0.1,
+          "K_stretch": [
+            5366.128700495567,
+            5366.132661348328
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 6005.075723544421,
-          "K_over_reference": 1.7456615475419828,
+          "K": 6005.051503906017,
+          "K_over_reference": 1.7456545069494236,
           "share": 0.01,
+          "K_stretch": [
+            6005.0272843652965,
+            6005.075723544421
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 6493.5718815950095,
-          "K_over_reference": 1.887666244649712,
+          "K": 6493.4669288358045,
+          "K_over_reference": 1.8876357351266875,
           "share": 0.001,
+          "K_stretch": [
+            6493.361977772904,
+            6493.5718815950095
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -744,30 +972,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3498.7513439258564,
-        "share": 0.673739
+        "K": 3500.078799822366,
+        "share": 0.673791
       },
       "lightest_design_K": 2034.5267892152274,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4439.197134963948,
-          "K_over_reference": 1.2904642834197524,
+          "K": 4439.194916464931,
+          "K_over_reference": 1.2904636385072474,
           "share": 0.1,
+          "K_stretch": [
+            4439.192697967023,
+            4439.197134963948
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4954.610660260742,
-          "K_over_reference": 1.4402937965874252,
+          "K": 4954.608377737645,
+          "K_over_reference": 1.440293133063269,
           "share": 0.01,
+          "K_stretch": [
+            4954.6060952156,
+            4954.610660260742
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5364.03777695854,
-          "K_over_reference": 1.5593133072553895,
+          "K": 5364.012508251098,
+          "K_over_reference": 1.5593059617009004,
           "share": 0.001,
+          "K_stretch": [
+            5363.987239662691,
+            5364.03777695854
+          ],
           "lightest_design_excluded": true
         }
       },
@@ -782,30 +1022,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 1998.6782063765513,
-        "share": 0.4426440329218107
+        "K": 1998.491739344866,
+        "share": 0.4428369341563786
       },
       "lightest_design_K": 1474.9888418843536,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 2905.7899076299914,
-          "K_over_reference": 0.8447063684970905,
+          "K": 2905.728619677205,
+          "K_over_reference": 0.8446885522317457,
           "share": 0.1000514403292181,
+          "K_stretch": [
+            2905.667333017084,
+            2905.7899076299914
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 3404.470333817998,
-          "K_over_reference": 0.9896716086680226,
+          "K": 3404.089813909895,
+          "K_over_reference": 0.9895609924156671,
           "share": 0.010030864197530864,
+          "K_stretch": [
+            3403.7093365327546,
+            3404.470333817998
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 3674.2035532635623,
-          "K_over_reference": 1.0680824282742913,
+          "K": 3672.782989568309,
+          "K_over_reference": 1.0676694737117176,
           "share": 0.00102880658436214,
+          "K_stretch": [
+            3671.362975108061,
+            3674.2035532635623
+          ],
           "lightest_design_excluded": true
         }
       }
@@ -819,30 +1071,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2735.8398695931446,
-        "share": 0.487365
+        "K": 2736.025043970167,
+        "share": 0.487386
       },
       "lightest_design_K": 1746.5638472641997,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3768.077324250658,
-          "K_over_reference": 1.0953713151891447,
+          "K": 3768.0730012443837,
+          "K_over_reference": 1.0953700585012742,
           "share": 0.1,
+          "K_stretch": [
+            3768.0686782430694,
+            3768.077324250658
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4552.970704680499,
-          "K_over_reference": 1.3235379955466566,
+          "K": 4552.946738298034,
+          "K_over_reference": 1.32353102857501,
           "share": 0.01,
+          "K_stretch": [
+            4552.922772041726,
+            4552.970704680499
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5143.844229225389,
-          "K_over_reference": 1.4953035550073805,
+          "K": 5143.5832084168715,
+          "K_over_reference": 1.4952276768653696,
           "share": 0.001,
+          "K_stretch": [
+            5143.322200853675,
+            5143.844229225389
+          ],
           "lightest_design_excluded": true
         }
       }
@@ -856,30 +1120,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 2579.474178948526,
-        "share": 0.616863
+        "K": 2579.7412812257644,
+        "share": 0.616876
       },
       "lightest_design_K": 1584.9082334289767,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 3351.877955024702,
-          "K_over_reference": 0.9743831264606692,
+          "K": 3351.875948327448,
+          "K_over_reference": 0.9743825431184442,
           "share": 0.1,
+          "K_stretch": [
+            3351.873941631396,
+            3351.877955024702
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 3839.546144774004,
-          "K_over_reference": 1.116147135108722,
+          "K": 3839.5445548482626,
+          "K_over_reference": 1.1161466729210066,
           "share": 0.01,
+          "K_stretch": [
+            3839.54296492318,
+            3839.546144774004
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 4240.452135490812,
-          "K_over_reference": 1.2326895742705848,
+          "K": 4240.417819516534,
+          "K_over_reference": 1.232679598696667,
           "share": 0.001,
+          "K_stretch": [
+            4240.3835038199595,
+            4240.452135490812
+          ],
           "lightest_design_excluded": true
         }
       }
@@ -893,30 +1169,42 @@
         "has_feasible_design": true
       },
       "peak": {
-        "K": 3332.7111658198614,
-        "share": 0.61958
+        "K": 3332.633839165833,
+        "share": 0.619591
       },
       "lightest_design_K": 1968.1123560142923,
       "levels": {
         "easy": {
           "level": 0.1,
-          "K": 4310.860058151319,
-          "K_over_reference": 1.2531569936486393,
+          "K": 4310.860002864804,
+          "K_over_reference": 1.253156977576978,
           "share": 0.1,
+          "K_stretch": [
+            4310.8599475782885,
+            4310.860058151319
+          ],
           "lightest_design_excluded": true
         },
         "medium": {
           "level": 0.01,
-          "K": 4899.859883763138,
-          "K_over_reference": 1.4243778731869587,
+          "K": 4899.847742084566,
+          "K_over_reference": 1.4243743436292342,
           "share": 0.01,
+          "K_stretch": [
+            4899.835600436081,
+            4899.859883763138
+          ],
           "lightest_design_excluded": true
         },
         "hard": {
           "level": 0.001,
-          "K": 5368.7698925323775,
-          "K_over_reference": 1.5606889222477842,
+          "K": 5368.759345431937,
+          "K_over_reference": 1.5606858562302142,
           "share": 0.001,
+          "K_stretch": [
+            5368.748798352216,
+            5368.7698925323775
+          ],
           "lightest_design_excluded": true
         }
       }

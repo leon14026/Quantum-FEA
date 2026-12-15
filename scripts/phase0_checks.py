@@ -6,6 +6,7 @@ Usage: python scripts/phase0_checks.py
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 import platform
 import sys
 from datetime import datetime, timezone
@@ -20,7 +21,7 @@ from qfea import fea, verify  # noqa: E402
 from qfea.exact import enumerate_all, milp_lightest  # noqa: E402
 from qfea.inputs import EngineeringInputs  # noqa: E402
 from qfea.problem import load_instance  # noqa: E402
-from qfea.targets import instance_at, weight_needed  # noqa: E402
+from qfea.targets import instance_at, share, success_baseline, weight_needed, z_distribution  # noqa: E402
 from qfea.qubo import Formulation, build_bqm, decode, logical_size, midpoint_centre  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,20 +79,39 @@ def lattice_checks():
             milps = {sv: milp_lightest(inst, sv) for sv in ("cbc", "gurobi")}
             entry["milp_bone_target"] = {sv: {k: m[k] for k in ("status", "certified", "objective", "gap", "design")} for sv, m in milps.items()}
             entry["targets"] = {}
+            seed = json.loads(path.read_text())["notes"]["seed"]
+            z_ref, _ = z_distribution(inst, seed)  # population relative to the bone target
             for level in ("easy", "medium", "hard", "bone"):
                 ti = instance_at(path, level)
                 refs = {sv: milp_lightest(ti, sv) for sv in ("cbc", "gurobi")}
                 g = refs["gurobi"]
-                entry["targets"][level] = {
+                v = g["validation"]
+                t = {
                     "K": ti.K_target,
                     "lightest_mass": g["objective"],
                     "lightest_over_m_ref": g["objective"] / ti.heaviest_mass(),
                     "certified": {sv: r["certified"] for sv, r in refs.items()},
+                    "rejected_by_validation": {sv: len(r["rejected"]) for sv, r in refs.items()},
                     "cbc_gurobi_mass_diff": abs(refs["cbc"]["objective"] - g["objective"]),
                     "design": g["design"],
-                    "z_opt": ti.z(g["design"]),
+                    "z_opt": v["z"],
+                    "band_margins": {"lower": v["lower_margin"], "upper": v["upper_margin"]},
                     "weight_needed": weight_needed(ti, g["objective"]),
+                    # Sensitivity: the same geometry with the target moved 0.1% either way.
+                    "sensitivity": {},
                 }
+                for label, f in (("-0.1%", 0.999), ("+0.1%", 1.001)):
+                    tp = replace(ti, K_target=ti.K_target * f)
+                    rp = milp_lightest(tp, "gurobi")
+                    t["sensitivity"][label] = {
+                        "share": share(z_ref, inst.lower, inst.upper, inst.K_target / tp.K_target),
+                        "lightest_mass": rp["objective"],
+                        "certified": rp["certified"],
+                        "weight_needed": weight_needed(tp, rp["objective"])["weight"],
+                    }
+                if ti.n_valid_designs() <= 1_000_000:
+                    t["success_baseline"] = success_baseline(ti, g["objective"], (0.005, 0.01, 0.02, 0.05))
+                entry["targets"][level] = t
             if inst.n_valid_designs() <= 1_000_000:
                 ref = enumerate_all(inst)
                 entry["enumeration_bone_target"] = {k: ref[k] for k in ("n_designs", "n_feasible", "lightest_feasible", "lightest_mass")}
@@ -196,8 +216,11 @@ def main():
         print(f"{name}: determinate={e['determinate']} fea_rel_err={e['fea_agreement_worst']['deflection_rel']:.1e}")
         for level, t in e.get("targets", {}).items():
             w = t["weight_needed"]
+            sens = " ".join(f"{k}: share {v['share']:.2e} weight {v['weight_needed']:.3g}" for k, v in t["sensitivity"].items())
             print(f"    {level:6s} K={t['K']:7.0f} lightest={t['lightest_mass']:.4f} g ({t['lightest_over_m_ref']:.2f} m_ref) "
-                  f"certified={t['certified']} weight needed={w['weight']:.3g}"
+                  f"certified={t['certified']} weight needed={w['weight']:.3g} | {sens}"
+                  + (f" | baseline {t['success_baseline']}" if "success_baseline" in t else ""))
+            print(f"           "
                   + (f" near miss {w['near_miss_mass_saving']:.1%} lighter, {w['near_miss_stiffness_outside_band']:.3%} outside band" if "near_miss_design" in w else f" ({w.get('note')})"))
     for case in ("triangle", "pilot7"):
         r = report[case]["references"]
