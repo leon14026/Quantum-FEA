@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qfea import fea, verify  # noqa: E402
 from qfea.exact import enumerate_all, milp_lightest  # noqa: E402
+from qfea.inputs import EngineeringInputs  # noqa: E402
 from qfea.problem import load_instance  # noqa: E402
 from qfea.qubo import Formulation, build_bqm, decode, logical_size, midpoint_centre  # noqa: E402
 
@@ -115,6 +116,7 @@ def main():
             "platform": platform.platform(),
             "packages": {p: version(p) for p in ("numpy", "dimod", "dwave-samplers", "openjij", "pulp", "gurobipy")},
         },
+        "engineering_inputs": EngineeringInputs.load(ROOT / "inputs" / "engineering_v1.json").summary(),
         "triangle": {
             "mechanics": mechanics(tri),
             "references": references(tri),
@@ -132,6 +134,7 @@ def main():
         },
         "pilot7": {
             "mechanics": mechanics(pilot),
+            "admissible_diameters_mm": [[round(float((4 * pilot.areas[k] / 3.141592653589793) ** 0.5), 3) for k in adm] for adm in pilot.admissible],
             "references": references(pilot),
             "formulations": formulation_checks(
                 pilot,

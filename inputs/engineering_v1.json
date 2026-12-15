@@ -1,0 +1,46 @@
+{
+  "version": "v1",
+  "approved": "2026-12-14, by the owner (Leon)",
+  "units": {"length": "mm", "force": "N", "stress": "MPa (N/mm^2)", "mass": "g", "density": "g/mm^3"},
+  "bone": {
+    "type": "cancellous (trabecular)",
+    "site": "vertebral body",
+    "loading_direction": "on-axis (principal trabecular direction, superior-inferior)",
+    "modulus_MPa": 344.0,
+    "modulus_sd_MPa": 148.0,
+    "source": "Morgan, Bayraktar and Keaveny (2003), J Biomech 36(7):897-904, on-axis moduli of 142 human specimens: https://www.sciencedirect.com/science/article/abs/pii/S002192900300071X",
+    "source_note": "The mean 344 +/- 148 MPa is quoted from this study by a citing paper (seen via https://www.researchgate.net/publication/12022441_Dependence_of_yield_strain_of_human_trabecular_bone_on_anatomic_site). Verify against the original table during the Phase 0 literature check.",
+    "context_yield_strain": "Compressive yield strain 0.70-0.85% across sites (Morgan and Keaveny 2001, J Biomech 34(5):569-577): https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/81566985",
+    "application": "Lattice spinal fusion cages, e.g. LPBF Ti-6Al-4V cages with 0.1-0.4 mm diamond-lattice struts: https://www.sciencedirect.com/science/article/abs/pii/S2352492825023013"
+  },
+  "design_load": {
+    "apparent_strain": 0.003,
+    "basis": "Peak physiological strain. For most long bones, deformations during peak physiological activities are 0.2-0.3% (Rubin and Lanyon 1984, as cited by Hillam et al. 2015): https://pmc.ncbi.nlm.nih.gov/articles/PMC4601046 . Human tibial strain stayed below 2000 microstrain in strenuous activity (Burr et al. 1996): https://pubmed.ncbi.nlm.nih.gov/8739897 . The upper value 0.3% is used.",
+    "caveat": "These are long-bone (mostly cortical surface) measurements, not vertebral trabecular strains.",
+    "rejected_alternative": "Bone yield strain (0.85%) was rejected: a truss matching bone stiffness strains about as much as the bone, and Ti-6Al-4V allows only 760 / 1.5 / 110000 = 0.46% strain, so no stiffness-matched design passes the strength and buckling screens. Recorded in FUTURE_WORK.md."
+  },
+  "material": {
+    "name": "Ti-6Al-4V ELI, laser powder bed fusion",
+    "E_MPa": 110000.0,
+    "E_source": "Typical modulus 106-114 GPa: https://pmc.ncbi.nlm.nih.gov/articles/PMC10339324/table/tbl1 (midpoint used)",
+    "density_g_per_mm3": 0.00443,
+    "density_source": "4.43 g/cm^3, SLM Solutions Ti6Al4V ELI material data sheet: https://www.slm-solutions.com/fileadmin/Content/Powder/MDS/MDS_Ti-Alloy_Ti6Al4V__ELI_0719_EN.pdf",
+    "yield_MPa": 760.0,
+    "yield_source": "ASTM F3001-14 minimum yield strength, thermally treated condition: https://thermalprocessing.com/reducing-time-and-cost-of-heat-treatment-post-processing-of-am-ti6al4v/",
+    "stress_safety_factor": 1.5,
+    "buckling": {"end_condition": "pinned-pinned, matching the pin-jointed model (conservative for fused printed nodes)", "effective_length_factor": 1.0, "safety_factor": 1.5}
+  },
+  "struts": {
+    "diameters_mm": [0.4, 0.5, 0.6, 0.8],
+    "source": "0.4 mm manufacturability threshold for LPBF Ti-6Al-4V strut lattices: https://www.researchgate.net/publication/364492728_Study_of_defects_and_dimensional_accuracy_to_determine_manufacturability_thresholds_for_laser_powder_bed_fusion_of_Ti-6Al-4V_lattices ; 0.5 and 0.8 mm LPBF Ti6Al4V struts: https://arxiv.org/pdf/2011.14201"
+  },
+  "specimen": {
+    "height_mm": 10.0,
+    "width_mm": 10.0,
+    "out_of_plane_depth_mm": 10.0,
+    "source": "ISO 13314 (compression of porous and cellular metals): every dimension at least 10 mm and at least 10 average pore sizes, height-to-width ratio 1-2: https://www.universalgripco.com/iso-13314",
+    "modelling_choice": "One planar truss represents the whole 10 x 10 x 10 mm cube, so the reference area is width x depth. A depth of 5 mm put the bone target at or below the softest achievable pilot design.",
+    "limitation": "A planar truss of at most 49 bars cannot have 10 cells across, so ISO 13314's cell-count rule is not met. Only the specimen size follows the standard."
+  },
+  "tolerance": {"relative_stiffness": 0.10, "sensitivity": [0.05, 0.20]}
+}
