@@ -24,7 +24,8 @@ def solve(truss: Truss, areas) -> dict:
         K[np.ix_(idx, idx)] += truss.E * A / L * np.outer(v, v)
 
     f = np.zeros(2 * j)
-    f[2 * truss.load_node : 2 * truss.load_node + 2] = truss.load
+    for node, force in truss.loads.items():
+        f[2 * node : 2 * node + 2] += force
 
     fixed = []
     for node, (fx, fy) in truss.supports.items():
@@ -46,11 +47,11 @@ def solve(truss: Truss, areas) -> dict:
         e = d / L
         forces.append(truss.E * A / L * e @ (u[2 * b : 2 * b + 2] - u[2 * a : 2 * a + 2]))
 
-    load_disp = u[2 * truss.load_node : 2 * truss.load_node + 2]
+    total = np.linalg.norm(sum(np.asarray(v, dtype=float) for v in truss.loads.values()))
     return {
         "displacements": u,
         "reactions": reactions_full[fixed],
         "reaction_dofs": fixed,
         "bar_forces": np.array(forces),
-        "deflection": float(load_disp @ truss.load_direction),
+        "deflection": float(f @ u / total),  # work-conjugate: (P . u) / |P_total|
     }

@@ -33,8 +33,10 @@ def test_pilot_case_file_is_reproducible():
 def test_pilot_reference_target_is_inside_the_screened_range():
     inst = load_instance(ROOT / "cases" / "pilot7.json")
     ref = enumerate_all(inst)
-    assert ref["n_designs"] == 5184  # after stress and buckling screening
-    assert ref["n_feasible"] == 2069
+    # Stress plus Johnson/Euler buckling screening. Johnson removes 0.5 mm from bars 2 and 6
+    # (Euler alone left 5184 designs, 2069 feasible, with the same lightest design).
+    assert ref["n_designs"] == 2304
+    assert ref["n_feasible"] == 399
     assert ref["lightest_feasible"] == [(0, 1, 2, 0, 0, 1, 2)]  # 0.4, 0.5, 0.6, 0.4, 0.4, 0.5, 0.6 mm
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -80,7 +81,8 @@ class Instance:
         return self.lower <= self.z(design) <= self.upper
 
     def n_valid_designs(self) -> int:
-        return int(np.prod([len(a) for a in self.admissible]))
+        # Exact Python integer: numpy's int64 product wraps around beyond about 31 bars.
+        return math.prod(len(a) for a in self.admissible)
 
     def heaviest_mass(self) -> float:
         return float(sum(self.mcoef[i, adm].max() for i, adm in enumerate(self.admissible)))

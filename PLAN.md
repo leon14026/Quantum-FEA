@@ -21,9 +21,9 @@ Bone-inspired structures provide the case study. A lightweight structure can sti
 
 ## Engineering model
 
-Minimize mass subject to a prescribed stiffness band. For each bar i, select exactly one retained circular area A_k using binary variables x_ik. Screen sizes for axial stress and, in compression, Euler buckling under documented end conditions. Reject unstable geometries and flag bars with no admissible size.
+Minimize mass subject to a prescribed stiffness band. For each bar i, select exactly one retained circular area A_k using binary variables x_ik. Screen sizes for axial stress and, in compression, column buckling (Euler, or the Johnson curve for stocky struts) under documented end conditions. Reject unstable geometries and flag bars with no admissible size.
 
-For a determinate truss the real and unit-load axial forces F_i and f_i are independent of area. Measure displacement along the applied load. With positive load magnitude P and displacement δ,
+For a determinate truss the real and unit-load axial forces F_i and f_i are independent of area. Measure the work-conjugate displacement of the applied loads, (P · u)/P: along the load for a point load, the mean top-node deflection for equal nodal forces. With positive load magnitude P and displacement δ,
 
 ```
 m = Σ_i Σ_k ρ L_i A_k x_ik

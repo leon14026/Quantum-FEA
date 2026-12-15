@@ -59,6 +59,30 @@ def references(inst):
     }
 
 
+def lattice_checks():
+    """Mechanics checks for every storey-lattice case; exact references for pilots only
+    (evaluation optima stay unopened until the target-selection rules are set)."""
+    out = {}
+    for path in sorted((ROOT / "cases" / "eval").glob("*.json")) + sorted((ROOT / "cases" / "pilot").glob("*.json")):
+        inst = load_instance(path)
+        mech = mechanics(inst, n_random=20)
+        entry = {
+            "bars": inst.truss.n_bars,
+            "determinate": bool(mech["determinacy"]["count_ok"] and mech["determinacy"]["full_rank"]),
+            "condition_number": mech["determinacy"]["condition_number"],
+            "fea_agreement_worst": mech["fea_agreement_worst"],
+            "checks": json.loads(path.read_text())["notes"]["checks"],
+        }
+        if path.parent.name == "pilot":
+            milps = {sv: milp_lightest(inst, sv) for sv in ("cbc", "gurobi")}
+            entry["milp_bone_target"] = {sv: {k: m[k] for k in ("status", "certified", "objective", "gap", "design")} for sv, m in milps.items()}
+            if inst.n_valid_designs() <= 1_000_000:
+                ref = enumerate_all(inst)
+                entry["enumeration_bone_target"] = {k: ref[k] for k in ("n_designs", "n_feasible", "lightest_feasible", "lightest_mass")}
+        out[path.stem] = entry
+    return out
+
+
 def formulation_checks(inst, forms, brute=False):
     rows = []
     for form in forms:
@@ -132,6 +156,7 @@ def main():
                 brute=True,
             ),
         },
+        "lattice_cases": lattice_checks(),
         "pilot7": {
             "mechanics": mechanics(pilot),
             "admissible_diameters_mm": [[round(float((4 * pilot.areas[k] / 3.141592653589793) ** 0.5), 3) for k in adm] for adm in pilot.admissible],
@@ -151,6 +176,10 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(report, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     print(f"wrote {OUT.relative_to(ROOT)}")
+    for name, e in report["lattice_cases"].items():
+        milp = e.get("milp_bone_target", {}).get("gurobi")
+        print(f"{name}: determinate={e['determinate']} fea_rel_err={e['fea_agreement_worst']['deflection_rel']:.1e}"
+              + (f" lightest(bone)={milp['status']} {milp['objective']}" if milp else ""))
     for case in ("triangle", "pilot7"):
         r = report[case]["references"]
         print(f"{case}: {r['feasible']}/{r['designs']} feasible, lightest {r['lightest_feasible']}, closest {r['closest']}")

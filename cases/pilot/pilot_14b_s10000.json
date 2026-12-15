@@ -1,0 +1,187 @@
+{
+  "name": "pilot_14b_s10000",
+  "notes": {
+    "inputs": "inputs/engineering_v1.json",
+    "units": "mm, N, MPa, g",
+    "role": "pilot",
+    "family": "storey lattice, full base support, uniform top pressure (qfea/geometry.py)",
+    "grid_nodes": [
+      3,
+      3
+    ],
+    "seed": 10000,
+    "tilt": 0.3,
+    "jitter": 0.1,
+    "screening": "axial stress (yield / 1.5) and pinned Johnson/Euler buckling (critical load / 1.5) at the design load",
+    "target_note": "Bone reference target only. Difficulty targets come from the target-selection rules (pending).",
+    "checks": {
+      "bars": 14,
+      "joints": 9,
+      "condition_number": 22.154853774058033,
+      "min_angle_deg": 32.12484764471942,
+      "min_force_share": 0.0559489857847808,
+      "size_choices": 52,
+      "length_range_mm": [
+        4.036704072391572,
+        7.784783152898581
+      ],
+      "min_L_over_d": 5.045880090489465,
+      "log10_valid_designs": 7.929084932158275,
+      "K_range_N_per_mm": [
+        1746.563847223077,
+        5600.10343760837
+      ],
+      "reference_target_in_range": true
+    }
+  },
+  "truss": {
+    "name": "pilot_14b_s10000",
+    "nodes": [
+      [
+        -5.0,
+        0.0
+      ],
+      [
+        -0.652173913,
+        0.0
+      ],
+      [
+        3.6956521739,
+        0.0
+      ],
+      [
+        -3.6811387806,
+        4.9236991525
+      ],
+      [
+        0.7167614585,
+        4.7159213514
+      ],
+      [
+        4.7129628739,
+        5.2863194712
+      ],
+      [
+        -5.0,
+        10.0
+      ],
+      [
+        -0.711717247,
+        10.0
+      ],
+      [
+        3.9217859392,
+        10.0
+      ]
+    ],
+    "bars": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        4,
+        7
+      ],
+      [
+        5,
+        8
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        4,
+        6
+      ]
+    ],
+    "supports": {
+      "0": [
+        true,
+        true
+      ],
+      "1": [
+        false,
+        true
+      ],
+      "2": [
+        false,
+        true
+      ]
+    },
+    "loads": {
+      "6": [
+        0.0,
+        -34.4
+      ],
+      "7": [
+        0.0,
+        -34.4
+      ],
+      "8": [
+        0.0,
+        -34.4
+      ]
+    },
+    "E": 110000.0,
+    "rho": 0.00443
+  },
+  "catalogue": {
+    "diameters": [
+      0.4,
+      0.5,
+      0.6,
+      0.8
+    ]
+  },
+  "material": {
+    "name": "Ti-6Al-4V ELI, laser powder bed fusion",
+    "E": 110000.0,
+    "rho": 0.00443,
+    "sigma_allow": 506.6666666666667,
+    "buckling_k": 1.0,
+    "buckling_fos": 1.5,
+    "sigma_yield": 760.0
+  },
+  "target": {
+    "K": 3440.0,
+    "tol": 0.1
+  }
+}

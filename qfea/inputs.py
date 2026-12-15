@@ -75,6 +75,7 @@ class EngineeringInputs:
             sigma_allow=float(m["yield_MPa"]) / float(m["stress_safety_factor"]),
             buckling_k=float(m["buckling"]["effective_length_factor"]),
             buckling_fos=float(m["buckling"]["safety_factor"]),
+            sigma_yield=float(m["yield_MPa"]),
         )
 
     @property
@@ -131,6 +132,7 @@ def scaled_case(name: str, shape: dict, inputs: EngineeringInputs, notes: dict |
             "sigma_allow": mat.sigma_allow,
             "buckling_k": mat.buckling_k,
             "buckling_fos": mat.buckling_fos,
+            "sigma_yield": mat.sigma_yield,
         },
         "target": {"K": inputs.K_target, "tol": inputs.tolerance},
     }

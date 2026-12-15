@@ -6,9 +6,11 @@ Working notes for Phase 0 (see [EXPERIMENT_PROTOCOL.md](../EXPERIMENT_PROTOCOL.m
 
 ```
 pip install -r requirements.txt
-python scripts/build_cases.py       # regenerates cases/pilot7.json from the inputs
-python -m pytest                    # 39 tests, about 8 s
-python scripts/phase0_checks.py     # writes results/phase0/checks.json
+python scripts/build_cases.py          # regenerates cases/pilot7.json from the inputs
+python scripts/build_geometries.py     # regenerates cases/eval, cases/pilot and cases/geometry_log.json
+python -m pytest                       # 78 tests, about 6 s
+python scripts/phase0_checks.py        # writes results/phase0/checks.json
+python scripts/geometry_rationale.py   # writes results/phase0/geometry_rationale.json
 ```
 
 Checked on Python 3.13 with the versions pinned in `requirements.txt`.
@@ -18,14 +20,14 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | Item | Status |
 | --- | --- |
 | Cite a named bone reference, modulus, loading direction and specimen dimensions | Done in `inputs/engineering_v1.json`; the 344 MPa mean still needs checking against the original table |
-| Verify literature gap, engineering inputs and geometry rules | Inputs done; literature gap and geometry rules open |
+| Verify literature gap, engineering inputs and geometry rules | Inputs and geometry rules done; literature gap open |
 | Triangle regression test | Done |
-| Independent FEA agreement | Done for triangle and pilot; ANSYS still to do |
+| Independent FEA agreement | Done for the triangle, pilot7 and all 24 lattice cases; ANSYS still to do |
 | Enumeration vs MILP | Done (CBC and Gurobi agree with enumeration) |
 | QUBO energies vs direct formulas, including offsets | Done for Q1, Q2, Q3a, Q3b, Q4 |
 | Unrestricted search for invalid and tied minima | Done on the triangle; certified on the pilot |
 | Slack precision checks | Bounds verified; slack depth and mass threshold g not yet chosen |
-| Pilot difficulty varies; timing projection; fallback decision | Not started |
+| Pilot difficulty varies; timing projection; fallback decision | Pilot geometries built; target-selection rules, timing and fallback not started |
 | Lock instance split, parameters, metrics, compute limits | Not started |
 
 ## Decisions
@@ -37,6 +39,10 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | 2026-12-14 | Design load from peak physiological strain 0.3%, not bone yield strain 0.85% (see below) | Owner |
 | 2026-12-14 | One planar truss represents the whole 10 × 10 × 10 mm cube (depth 10 mm, not 5 mm) | Owner |
 | 2026-12-14 | Lower-modulus materials recorded in FUTURE_WORK.md, not in v1 | Owner |
+| 2026-12-14 | Evaluation family: storey lattice with full base support (pin + vertical rollers) and uniform top pressure, replacing corner supports and an apex load | Owner |
+| 2026-12-14 | Sizes 9, 14, 27 and 44 bars (replacing the candidate 7, 13, 25 and 49), strut tilt 0.3, jitter ±10%, acceptance checks and seed streams as in the protocol's geometry section | Owner |
+| 2026-12-14 | Pilot7 kept as a regression test only; calibration uses the lattice pilots | Owner |
+| 2026-12-14 | Johnson curve for stocky struts in the buckling screen | Owner |
 
 Sources and caveats for every value are in [`inputs/engineering_v1.json`](../inputs/engineering_v1.json).
 
@@ -46,7 +52,13 @@ A truss exactly as stiff as the bone strains about as much as the bone under the
 
 ### Why the depth is 10 mm
 
-With a 5 mm depth the bone target (1,720 N/mm) sat at or below the softest screened pilot design, so the lightest design was trivially "every strut at its thinnest". With 10 mm the target is 3,440 N/mm, about 20% into the reachable range.
+With a 5 mm depth the bone target (1,720 N/mm) sat at or below the softest screened pilot design, so the lightest design was trivially "every strut at its thinnest". With 10 mm the target is 3,440 N/mm, about 20% into the reachable range of the Euler-screened pilot. (After the Johnson change, pilot7's lightest admissible design happens to be feasible, so pilot7 is now a trivial instance; it is kept only as a regression test.)
+
+### Why the geometry family changed
+
+K* = E_bone A_ref / H is the stiffness of a block on a rigid base pressed evenly on top, so the lattices use that loading instead of pilot7's corner supports and apex load. It also keeps bars loaded: on 100 exploratory seeds per size (`scripts/geometry_rationale.py`), corner supports accepted 7 layouts at 27 bars and none at 44 (most failed the 2% bar-force rule or were not determinate), against 34 and 44 with full base support.
+
+The strut tilt sets how much load the ties and diagonals carry. With straight posts (tilt 0) the posts carry everything and almost no layout passes; at 44 bars none passes for tilt 0 or 0.1. A half-bay shift passes more layouts but makes most of them too flexible to reach the bone target. Tilt 0.3 accepted 100, 60, 34 and 44 of 100 seeds at 9, 14, 27 and 44 bars, with the bone target inside the reachable range for 62, 49, 32 and 41 of them.
 
 ## Derived quantities
 
@@ -62,9 +74,10 @@ With a 5 mm depth the bone target (1,720 N/mm) sat at or below the softest scree
 
 | Module | Purpose |
 | --- | --- |
-| `qfea/truss.py` | Geometry, equilibrium matrix, determinacy and rank checks, unit load deflection |
+| `qfea/truss.py` | Geometry, equilibrium matrix, determinacy and rank checks, unit load deflection for a point load or equal nodal forces |
 | `qfea/fea.py` | Independent direct-stiffness solver (never uses the equilibrium matrix) |
-| `qfea/catalogue.py` | Circular areas, stress and Euler buckling screening |
+| `qfea/catalogue.py` | Circular areas, stress screening, Euler and Johnson buckling |
+| `qfea/geometry.py` | Storey-lattice generator and acceptance checks |
 | `qfea/inputs.py` | Approved inputs, derived K* and load, scaling a shape to the specimen |
 | `qfea/problem.py` | Instance: catalogue, target K*, tolerance t, normalized coefficients |
 | `qfea/exact.py` | Enumeration and MILP (CBC via PuLP, Gurobi) for the lightest design in the band |
@@ -74,9 +87,11 @@ With a 5 mm depth the bone target (1,720 N/mm) sat at or below the softest scree
 
 ## Conventions and tolerances
 
-- Units: mm, N, MPa, g. Bar forces are positive in tension. Displacement is measured at the load node along the load.
+- Units: mm, N, MPa, g. Bar forces are positive in tension. Displacement is work-conjugate, (P · u)/P: along the load for a point load, the mean top-node deflection for the lattices' equal nodal forces.
 - Normalized deflection z = δ/δ*, with δ* = P/K*. The band K*(1 ± t) becomes l = 1/(1+t) ≤ z ≤ u = 1/(1−t).
-- With a single load measured along itself, every deflection coefficient F_i f_i L_i/(E A) equals F_i² L_i/(P E A) ≥ 0.
+- The virtual load is the applied pattern scaled to unit resultant, so every deflection coefficient F_i f_i L_i/(E A) equals F_i² L_i/(P E A) ≥ 0.
+- Buckling: pinned ends (K = 1), safety factor 1.5 on the critical load. Johnson applies below slenderness π√(2E/σ_y) = 53.5, which is length/diameter 13.4 for this alloy; Euler applies above it.
+- Instance.n_valid_designs uses exact Python integers (an int64 product wrapped to 0 at 44 bars).
 - Designs are tuples of catalogue indices, one per bar.
 - m_ref defaults to the mass of the heaviest valid design.
 - Ties: relative 1e-9 for engineering objectives, absolute 1e-9 for QUBO energies.
@@ -91,8 +106,19 @@ With a 5 mm depth the bone target (1,720 N/mm) sat at or below the softest scree
 
 - Splayed two-panel tower stretched to 10 × 10 mm: nodes (−5, 0), (5, 0), (−3.33, 5.56), (3.33, 5.56), (0.83, 10) mm; pin at node 0, vertical roller at node 1; 103.2 N downward at the apex.
 - A symmetric tower was rejected because two bars carried zero force under a vertical load. Here the smallest bar force is 7.8 N.
-- Screening removes the 0.4 mm size from the four most compressed bars: 5,184 admissible designs, of which 2,069 (40%) are feasible.
-- Lightest feasible design: 0.4, 0.5, 0.6, 0.4, 0.4, 0.5, 0.6 mm, mass 0.0389 g, stiffness 3,096 N/mm (just inside the flexible edge of the band). CBC, Gurobi and the independent FEA agree.
+- Screening removes the 0.4 mm size from the four most compressed bars, and Johnson also removes 0.5 mm from the two most compressed: 2,304 admissible designs, of which 399 (17%) are feasible. (Euler alone left 5,184 and 2,069.)
+- Lightest feasible design: 0.4, 0.5, 0.6, 0.4, 0.4, 0.5, 0.6 mm, mass 0.0389 g, stiffness 3,096 N/mm (just inside the flexible edge of the band). CBC, Gurobi and the independent FEA agree. Under Johnson screening this is also the lightest admissible design overall, so pilot7 no longer tests the stiffness constraint.
+
+**Storey lattices** (`cases/eval/`, `cases/pilot/`, generated by `scripts/build_geometries.py`, every tried seed in `cases/geometry_log.json`):
+
+| Bars | Grid | Size choices | Seeds tried for 5 evaluation cases | Bone target in reachable range | Shortest length/diameter |
+| --- | --- | --- | --- | --- | --- |
+| 9 | 2 × 3 | 26–30 | 5 | 5 of 5 | 6.0 |
+| 14 | 3 × 3 | 51–53 | 8 | 4 of 5 | 4.7 |
+| 27 | 4 × 4 | 104–107 | 13 | 5 of 5 | 3.1 |
+| 44 | 5 × 5 | 166–176 | 7 | 4 of 5 | 2.5 |
+
+All rejections were bars carrying under 2% of the load. The two evaluation cases whose range misses the bone target (eval_14b_s00000, eval_44b_s00004) are labelled, not dropped. All 24 cases match the independent FEA to about 1e-14. Exact bone-target references are computed for the four pilots only (CBC and Gurobi agree); evaluation optima stay unopened until the target-selection rules are set.
 
 **Superseded nondimensional pilot** (`cases/pilot7_nondim.json`): the same shape without units or screening, kept for the record.
 
@@ -113,14 +139,22 @@ so one lighter design that only just misses the band can demand a very large wei
 | Pilot | Closest lighter miss | Weight needed | Q2 and Q4 exact minima |
 | --- | --- | --- | --- |
 | Nondimensional | 4.4% lighter, misses by 0.004 in z | > 1,100 | Infeasible below a weight of 1,600; optimal only at 1,600+ with 7 slack bits |
-| Real units | 5.7% lighter, misses by 0.105 in z | > 2 | Optimal at every weight (50–3,200) and slack depth (3, 5, 7 bits) tested |
+| Real units, Euler screening | 5.7% lighter, misses by 0.105 in z | > 2 | Optimal at every weight (50–3,200) and slack depth (3, 5, 7 bits) tested |
+| Real units, Johnson screening | No lighter admissible design exists | Any | Optimal at every weight and slack depth tested |
+| 9-bar lattice pilot | 1.9% lighter, misses by 0.0003 in z | > 170,000 | Not yet run |
 
 The earlier warning sign therefore came from one near-miss design in the nondimensional pilot, not from the formulations themselves. Calibration difficulty is an instance property worth measuring for every benchmark instance (for example, the smallest band miss among lighter designs). This is a calibration input, not a result.
+
+The 9-bar lattice pilot already has 15,552 admissible designs, and one 1.9% lighter design misses the band by only 0.0003 in z. Making the exact QUBO minimum equal the engineering optimum there would need a target weight above 170,000, which would swamp the mass term. Larger lattices have more designs near the band edge, so this is likely the norm rather than the exception. It bears on the near-optimal success threshold and on mass threshold g, and should inform the target-selection rules.
 
 Uncalibrated smoke runs on the nondimensional pilot (weight 1,600, 7 bits, 100 reads, 1,000 sweeps, default schedules) found no true optimum with either sampler. Schedules and budgets are not tuned yet, so this says nothing about the solvers.
 
 ## Decisions still needed from the owner
 
-1. Geometry generation rules for the 7, 13, 25 and 49-bar instances (cell size, shapes, supports, how to vary five geometries per size).
+1. Target-selection rules for the three difficulty levels per geometry (next proposal).
 2. Normalized mass threshold g for the slack precision rule.
 3. Compute window and hardware for the timing pilot.
+
+## Owner tasks
+
+- **ANSYS check of the pin-joint idealization.** Model one 27-bar lattice (for example `cases/pilot/pilot_27b_s10000.json`) twice: with LINK180 pin-jointed elements it should reproduce our deflection and bar forces to rounding; with BEAM188 and rigid joints the difference shows how much the truss idealization costs for these stocky struts.

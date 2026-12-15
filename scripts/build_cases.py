@@ -34,7 +34,8 @@ def main():
         notes={
             "purpose": "Seven-bar Phase 0 pilot in real units, stiffness target from vertebral cancellous bone",
             "geometry": "PILOT7_SHAPE in scripts/build_cases.py stretched to the 10 x 10 mm specimen",
-            "screening": "axial stress and pinned-pinned Euler buckling at the design load, safety factor 1.5",
+            "screening": "axial stress (yield / 1.5) and pinned Johnson/Euler buckling (critical load / 1.5) at the design load",
+            "role": "regression test only; calibration uses the storey-lattice pilots in cases/pilot/",
             "derived": inputs.summary(),
         },
     )

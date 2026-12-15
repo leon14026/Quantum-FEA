@@ -3,6 +3,12 @@
 Sign convention: bar forces are positive in tension. The equilibrium matrix A maps the
 unknowns [bar forces, reactions] to nodal forces so that A @ unknowns + P = 0 at every
 degree of freedom, where P holds the applied loads.
+
+Loads: one load case, given as nodal forces that all act in the same direction (a point
+load, or equal forces across the top nodes for uniform pressure). The measured deflection
+is the work-conjugate one, delta = (P . u) / |P_total|, which for a point load is the load
+node's displacement along the load and for equal nodal forces is their mean displacement.
+Stiffness is K = |P_total| / delta.
 """
 
 from __future__ import annotations
@@ -22,21 +28,36 @@ class Truss:
     nodes: np.ndarray  # (j, 2) coordinates
     bars: tuple[tuple[int, int], ...]
     supports: dict[int, tuple[bool, bool]]  # node -> (x restrained, y restrained)
-    load_node: int
-    load: np.ndarray  # (2,) applied force vector at load_node
+    loads: dict[int, np.ndarray]  # node -> (2,) applied force
     E: float = 1.0
     rho: float = 1.0
+
+    def __post_init__(self):
+        if not self.loads:
+            raise ValueError(f"{self.name}: no loads")
+        forces = np.array([np.asarray(f, dtype=float) for f in self.loads.values()])
+        total = forces.sum(axis=0)
+        if np.linalg.norm(total) == 0:
+            raise ValueError(f"{self.name}: loads have zero resultant")
+        e = total / np.linalg.norm(total)
+        # One compression case: every nodal force points the same way as the resultant.
+        if not np.allclose(forces, np.outer(forces @ e, e), atol=1e-12 * np.abs(forces).max()) or np.any(forces @ e <= 0):
+            raise ValueError(f"{self.name}: nodal loads must all act in the same direction")
 
     # ------------------------------------------------------------------ construction
     @classmethod
     def from_dict(cls, d: dict) -> "Truss":
+        """Accepts "loads": {node: [fx, fy]}, or the older single "load_node" + "load"."""
+        if "loads" in d:
+            loads = {int(k): np.asarray(v, dtype=float) for k, v in d["loads"].items()}
+        else:
+            loads = {int(d["load_node"]): np.asarray(d["load"], dtype=float)}
         return cls(
             name=d["name"],
             nodes=np.asarray(d["nodes"], dtype=float),
-            bars=tuple(tuple(b) for b in d["bars"]),
+            bars=tuple(tuple(int(n) for n in b) for b in d["bars"]),
             supports={int(k): tuple(bool(x) for x in v) for k, v in d["supports"].items()},
-            load_node=int(d["load_node"]),
-            load=np.asarray(d["load"], dtype=float),
+            loads=loads,
             E=float(d.get("E", 1.0)),
             rho=float(d.get("rho", 1.0)),
         )
@@ -75,12 +96,30 @@ class Truss:
         return np.array([(self.nodes[b] - self.nodes[a]) / L for (a, b), L in zip(self.bars, self.lengths)])
 
     @property
+    def load_nodes(self) -> list[int]:
+        return sorted(self.loads)
+
+    @property
+    def load_vector(self) -> np.ndarray:
+        """Applied nodal forces as a (2j,) vector."""
+        P = np.zeros(2 * self.n_joints)
+        for node, f in self.loads.items():
+            P[2 * node : 2 * node + 2] += f
+        return P
+
+    @property
+    def load_resultant(self) -> np.ndarray:
+        return np.sum([np.asarray(f, dtype=float) for f in self.loads.values()], axis=0)
+
+    @property
     def load_direction(self) -> np.ndarray:
-        return self.load / np.linalg.norm(self.load)
+        r = self.load_resultant
+        return r / np.linalg.norm(r)
 
     @property
     def load_magnitude(self) -> float:
-        return float(np.linalg.norm(self.load))
+        """|P_total|: magnitude of the resultant applied load."""
+        return float(np.linalg.norm(self.load_resultant))
 
     # ------------------------------------------------------------------ statics
     def equilibrium_matrix(self) -> np.ndarray:
@@ -113,19 +152,12 @@ class Truss:
         rep = self.determinacy_report()
         return rep["count_ok"] and rep["full_rank"]
 
-    def nodal_load_vector(self, force: np.ndarray | None = None, node: int | None = None) -> np.ndarray:
-        P = np.zeros(2 * self.n_joints)
-        node = self.load_node if node is None else node
-        force = self.load if force is None else np.asarray(force, dtype=float)
-        P[2 * node : 2 * node + 2] = force
-        return P
-
-    def solve_statics(self, force: np.ndarray | None = None) -> dict:
-        """Bar forces and reactions for a load at the load node (default: the applied load)."""
+    def solve_statics(self, load_vector: np.ndarray | None = None) -> dict:
+        """Bar forces and reactions for a (2j,) nodal load vector (default: the applied loads)."""
         if not self.is_determinate():
             raise ValueError(f"{self.name} is not statically determinate and stable: {self.determinacy_report()}")
         A = self.equilibrium_matrix()
-        P = self.nodal_load_vector(force)
+        P = self.load_vector if load_vector is None else np.asarray(load_vector, dtype=float)
         x = np.linalg.solve(A, -P)
         residual = float(np.max(np.abs(A @ x + P)))
         m = self.n_bars
@@ -135,20 +167,20 @@ class Truss:
         return self.solve_statics()["bar_forces"]
 
     def unit_load_forces(self) -> np.ndarray:
-        """Bar forces from a unit load at the load node, along the applied load."""
-        return self.solve_statics(self.load_direction)["bar_forces"]
+        """Bar forces from the applied load pattern scaled to a unit resultant."""
+        return self.solve_statics(self.load_vector / self.load_magnitude)["bar_forces"]
 
     # ------------------------------------------------------------------ deflection
     def flexibility_terms(self) -> np.ndarray:
         """F_i f_i L_i / E for each bar: deflection contribution per unit of 1/A_i.
 
-        For a single load measured along its own direction f = F / P, so every term is
-        F_i^2 L_i / (P E) >= 0.
+        The virtual load is the applied pattern scaled to a unit resultant, so f = F / |P_total|
+        and every term is F_i^2 L_i / (|P_total| E) >= 0.
         """
         return self.bar_forces() * self.unit_load_forces() * self.lengths / self.E
 
     def deflection(self, areas) -> float:
-        """Displacement of the load node along the load, by the unit load method."""
+        """Work-conjugate deflection (P . u) / |P_total|, by the unit load method."""
         areas = np.asarray(areas, dtype=float)
         return float(np.sum(self.flexibility_terms() / areas))
 

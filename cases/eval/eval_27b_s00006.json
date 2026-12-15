@@ -1,0 +1,275 @@
+{
+  "name": "eval_27b_s00006",
+  "notes": {
+    "inputs": "inputs/engineering_v1.json",
+    "units": "mm, N, MPa, g",
+    "role": "eval",
+    "family": "storey lattice, full base support, uniform top pressure (qfea/geometry.py)",
+    "grid_nodes": [
+      4,
+      4
+    ],
+    "seed": 6,
+    "tilt": 0.3,
+    "jitter": 0.1,
+    "screening": "axial stress (yield / 1.5) and pinned Johnson/Euler buckling (critical load / 1.5) at the design load",
+    "target_note": "Bone reference target only. Difficulty targets come from the target-selection rules (pending).",
+    "checks": {
+      "bars": 27,
+      "joints": 16,
+      "condition_number": 42.59371844432789,
+      "min_angle_deg": 31.6684683594186,
+      "min_force_share": 0.0226847862882985,
+      "size_choices": 107,
+      "length_range_mm": [
+        2.693572378778392,
+        5.444504687910424
+      ],
+      "min_L_over_d": 3.3669654734729897,
+      "log10_valid_designs": 16.130681029246684,
+      "K_range_N_per_mm": [
+        2352.4726246021396,
+        8814.29182912582
+      ],
+      "reference_target_in_range": true
+    }
+  },
+  "truss": {
+    "name": "eval_27b_s00006",
+    "nodes": [
+      [
+        -5.0,
+        0.0
+      ],
+      [
+        -1.9696969697,
+        0.0
+      ],
+      [
+        1.0606060606,
+        0.0
+      ],
+      [
+        4.0909090909,
+        0.0
+      ],
+      [
+        -4.0677791809,
+        3.2288472465
+      ],
+      [
+        -1.1399592486,
+        3.2496645104
+      ],
+      [
+        2.2651181759,
+        3.4218375151
+      ],
+      [
+        5.0,
+        3.2199756369
+      ],
+      [
+        -4.8909589932,
+        6.4153149166
+      ],
+      [
+        -2.241376223,
+        6.9001275645
+      ],
+      [
+        0.7629671549,
+        6.9858450415
+      ],
+      [
+        4.2890927429,
+        6.8568073062
+      ],
+      [
+        -4.3647978867,
+        10.0
+      ],
+      [
+        -1.2379155962,
+        10.0
+      ],
+      [
+        2.1817367461,
+        10.0
+      ],
+      [
+        4.9590877646,
+        10.0
+      ]
+    ],
+    "bars": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        8,
+        9
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        12,
+        13
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        14,
+        15
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        5,
+        9
+      ],
+      [
+        6,
+        10
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        8,
+        12
+      ],
+      [
+        9,
+        13
+      ],
+      [
+        10,
+        14
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        10,
+        13
+      ]
+    ],
+    "supports": {
+      "0": [
+        true,
+        true
+      ],
+      "1": [
+        false,
+        true
+      ],
+      "2": [
+        false,
+        true
+      ],
+      "3": [
+        false,
+        true
+      ]
+    },
+    "loads": {
+      "12": [
+        0.0,
+        -25.8
+      ],
+      "13": [
+        0.0,
+        -25.8
+      ],
+      "14": [
+        0.0,
+        -25.8
+      ],
+      "15": [
+        0.0,
+        -25.8
+      ]
+    },
+    "E": 110000.0,
+    "rho": 0.00443
+  },
+  "catalogue": {
+    "diameters": [
+      0.4,
+      0.5,
+      0.6,
+      0.8
+    ]
+  },
+  "material": {
+    "name": "Ti-6Al-4V ELI, laser powder bed fusion",
+    "E": 110000.0,
+    "rho": 0.00443,
+    "sigma_allow": 506.6666666666667,
+    "buckling_k": 1.0,
+    "buckling_fos": 1.5,
+    "sigma_yield": 760.0
+  },
+  "target": {
+    "K": 3440.0,
+    "tol": 0.1
+  }
+}
