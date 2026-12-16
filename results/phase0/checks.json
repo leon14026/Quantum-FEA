@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-16T14:09:31+00:00",
+  "generated_utc": "2026-12-16T17:34:14+00:00",
   "environment": {
     "python": "3.13.18",
     "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
@@ -934,7 +934,7 @@
       },
       "milp_bone_target": {
         "cbc": {
-          "status": "Optimal",
+          "status": "GapLimit",
           "certified": true,
           "objective": 0.1113815868821978,
           "gap": 2.865726090950036e-14,
@@ -2272,7 +2272,7 @@
             "cbc": 0,
             "gurobi": 0
           },
-          "cbc_gurobi_mass_diff": 2.124257304711441e-05,
+          "cbc_gurobi_mass_diff": 0.0,
           "design": [
             0,
             0,
