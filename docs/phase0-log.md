@@ -9,9 +9,14 @@ pip install -r requirements.txt
 python scripts/build_cases.py          # regenerates cases/pilot7.json from the inputs
 python scripts/build_geometries.py     # regenerates cases/eval, cases/pilot and cases/geometry_log.json
 python scripts/build_targets.py        # regenerates cases/targets.json (about 12 s)
-python -m pytest                       # 149 tests, about 26 s
+python -m pytest                       # 200 tests, about 28 s
 python scripts/phase0_checks.py        # writes results/phase0/checks.json
 python scripts/geometry_rationale.py   # writes results/phase0/geometry_rationale.json
+python scripts/timing_pilot.py         # timing pilot (pilots only), about 45 min; see docs/computational-budget.md
+python scripts/exact_and_embedding_probe.py
+python scripts/budget_report.py
+python scripts/threshold_study.py      # docs/threshold-sensitivity.md
+python scripts/encoded_minima_pilot.py
 ```
 
 Checked on Python 3.13 with the versions pinned in `requirements.txt`.
@@ -24,12 +29,12 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | Verify literature gap, engineering inputs and geometry rules | Inputs and geometry rules done; literature gap open |
 | Triangle regression test | Done |
 | Independent FEA agreement | Done for the triangle, pilot7 and all 24 lattice cases; ANSYS still to do |
-| Enumeration vs MILP | Done (CBC and Gurobi agree with enumeration) |
+| Enumeration vs MILP | Done (CBC and Gurobi agree with enumeration). Corrected 2026-12-16: CBC needed objective cutoff increment 0 on the 44-bar easy pilot (see the timing-pilot entry) |
 | QUBO energies vs direct formulas, including offsets | Done for Q1, Q2, Q3a, Q3b, Q4 |
 | Unrestricted search for invalid and tied minima | Done on the triangle; certified on the pilot |
-| Slack precision checks | Bounds verified; slack depth and mass threshold g not yet chosen |
-| Pilot difficulty varies; timing projection; fallback decision | Target rules set and pilot targets solved; timing and fallback not started |
-| Lock instance split, parameters, metrics, compute limits | Not started |
+| Slack precision checks | Bounds verified; g = 0.001 proposed with evidence (`docs/threshold-sensitivity.md`), awaiting owner approval |
+| Pilot difficulty varies; timing projection; fallback decision | Target rules set and pilot targets solved; timing pilot and projection done (`docs/computational-budget.md`); no fallback proposed; compute window still to be recorded |
+| Lock instance split, parameters, metrics, compute limits | Proposed in `configs/experiment-v1.0-rc1.json` (not frozen); review notes in `docs/protocol-freeze-proposal.md` |
 
 ## Decisions
 
@@ -86,8 +91,9 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 | `qfea/problem.py` | Instance: catalogue, target K*, tolerance t, normalized coefficients |
 | `qfea/exact.py` | Enumeration and MILP (CBC via PuLP, Gurobi) for the lightest design in the band |
 | `qfea/qubo.py` | Q1, Q2, Q3 (any centre), Q4 as dimod models; decoding; direct objective |
-| `qfea/verify.py` | Brute force, certified valid-only minimum, Gurobi and linearized CBC exact QUBO minima, energy checks |
-| `qfea/solvers.py` | Seeded wrappers for simulated annealing (dwave-samplers) and simulated quantum annealing (OpenJij) |
+| `qfea/verify.py` | Brute force, certified valid-only minimum, Gurobi and linearized CBC exact QUBO minima, convex-MIQP encoded minimum at every size, energy checks |
+| `qfea/solvers.py` | Seeded wrappers for simulated annealing (dwave-samplers) and simulated quantum annealing (OpenJij, pinned to 1 thread and Trotter 8) |
+| `qfea/timing.py` | Timing pilot: per-stage run timing, model statistics, hardware record, interleaved weight check (pilots only) |
 
 ## Conventions and tolerances
 
@@ -105,6 +111,7 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 - m_ref defaults to the mass of the heaviest valid design.
 - Ties: relative 1e-9 for engineering objectives, absolute 1e-9 for QUBO energies.
 - MILP results count as certified when the relative gap is at most 1e-9. CBC reports "GapLimit" with gaps around 1e-14; the `certified` flag records that these are optimal.
+- CBC runs with objective cutoff increment 0 (`options=["increment 0"]`). With its default increment, CBC discards nodes that cannot beat the incumbent by more than a small absolute amount; masses here differ by as little as 2e-5 g, and it returned a suboptimal design as optimal (see the timing-pilot entry).
 - Rank tolerance for determinacy: 1e-9.
 
 ## Test cases
@@ -127,9 +134,9 @@ The strut tilt sets how much load the ties and diagonals carry. With straight po
 | 27 | 4 × 4 | 104–107 | 13 | 5 of 5 | 3.1 |
 | 44 | 5 × 5 | 166–176 | 7 | 4 of 5 | 2.5 |
 
-All rejections were bars carrying under 2% of the load. The two evaluation cases whose range misses the bone target (eval_14b_s00000, eval_44b_s00004) are labelled, not dropped. All 24 cases match the independent FEA to about 1e-14. Exact bone-target references are computed for the four pilots only (CBC and Gurobi agree); evaluation optima stay unopened until calibration is frozen.
+All rejections were bars carrying under 2% of the load. The two evaluation cases whose range misses the bone target (eval_14b_s00000, eval_44b_s00004) are labelled, not dropped. All 24 cases match the independent FEA to about 1e-14. Exact bone-target references are computed for the four pilots only (CBC and Gurobi agree; see the correction in the timing-pilot entry for the 44-bar easy target); evaluation optima stay unopened until calibration is frozen.
 
-**Targets** (`cases/targets.json`, generated by `scripts/build_targets.py`): every case has all three levels, and none was unreachable (at the most common stiffness, 36–71% of designs qualify). Across the 20 evaluation geometries the bone target's share ranges from 0 (two geometries, out of range) to 67%; 18 geometries are eligible for the showcase. Pilot references, all certified by both CBC and Gurobi:
+**Targets** (`cases/targets.json`, generated by `scripts/build_targets.py`): every case has all three levels, and none was unreachable (at the most common stiffness, 36–71% of designs qualify). Across the 20 evaluation geometries the bone target's share ranges from 0 (two geometries, out of range) to 67%; 18 geometries are eligible for the showcase. Pilot references, all certified by both CBC and Gurobi. Correction (2026-12-16): on the 44-bar easy target CBC's certified design was 0.021% heavier than Gurobi's. `results/phase0/checks.json` had recorded the 2.1e-5 g difference, but this log said they agreed. Gurobi's design was the true optimum and is the one used everywhere (targets, weights needed); CBC now matches it:
 
 | Pilot | Easy | Medium | Hard | Bone | Weight needed (easy / medium / hard / bone) |
 | --- | --- | --- | --- | --- | --- |
@@ -149,7 +156,7 @@ Chance baselines on the 9-bar pilot show how much harder the success criterion i
 - PuLP 4 ships CBC as the optional `pulp[cbc]` extra, run through `COIN_CMD`; its solve statistics expose CBC's bound and gap, which are saved.
 - Gurobi's free size-limited licence (bundled with `pip install gurobipy`) solved a 40-variable binary quadratic model and refused a 2,500-variable model. The engineering MILPs for every planned size fit within the limit.
 - OpenJij's C++ core rejects mixed tuple labels, so `qfea/solvers.py` relabels models to integers and maps samples back.
-- Steps that need Gurobi: `weight_needed`, `has_feasible_design` (run only when no sampled design meets the bone target), the Gurobi half of the exact references, and the tests and scripts that call them (`scripts/build_targets.py`, `scripts/phase0_checks.py`). CBC alone reproduces every exact reference.
+- Steps that need Gurobi: `weight_needed`, `has_feasible_design` (run only when no sampled design meets the bone target), the Gurobi half of the exact references, the convex-MIQP encoded minima, and the tests and scripts that call them. CBC alone reproduces every engineering reference (with increment 0); it cannot solve the MIQP.
 
 ## Pilot observation: how hard the penalty is to calibrate depends on near misses
 
@@ -165,7 +172,7 @@ so one lighter design that only just misses the band can demand a very large wei
 | Real units, Euler screening | 5.7% lighter, misses by 0.105 in z | > 2 | Optimal at every weight (50–3,200) and slack depth (3, 5, 7 bits) tested |
 | Real units, Johnson screening | No lighter admissible design exists | Any | Optimal at every weight and slack depth tested |
 | 9-bar lattice pilot, bone target | 1.9% lighter, misses by 0.0003 in z | > 170,000 | Not yet run |
-| 16 lattice pilot targets | 0.04–2% lighter, stiffness 0.005–1.9% outside the band | 27 to 173,000 | Not yet run |
+| 16 lattice pilot targets | 0.04–2% lighter, stiffness 0.005–1.9% outside the band | 27 to 173,000 | Certified for the 12 easy, medium and hard targets across the calibration grid (timing-pilot entry) |
 
 The earlier warning sign therefore came from one near-miss design in the nondimensional pilot, not from the formulations themselves. Calibration difficulty is an instance property worth measuring for every benchmark instance (for example, the smallest band miss among lighter designs). This is a calibration input, not a result.
 
@@ -177,13 +184,46 @@ A wide spread alone does not rule out one common weight. A weight above the larg
 
 Uncalibrated smoke runs on the nondimensional pilot (weight 1,600, 7 bits, 100 reads, 1,000 sweeps, default schedules) found no true optimum with either sampler. Schedules and budgets are not tuned yet, so this says nothing about the solvers.
 
+## Timing pilot and proposed configuration (2026-12-16)
+
+Exploratory, pilot geometries only. No evaluation geometry was run, no evaluation outcome was opened, nothing was tuned, and no threshold was chosen by how a solver or encoding performed. PR #2 was merged first (149 tests passed, none skipped).
+
+**Implemented**
+
+- **Timing pilot** (`scripts/timing_pilot.py`, `qfea/timing.py`). Costs per stage for 9/14/27/44 bars × easy/medium/hard × Q1–Q4 × SA/SQA, with warm-ups and repeats. It covers scaling in reads and sweeps, slack bits, Trotter number, threads, two-worker parallelism, and an interleaved check of the penalty weights.
+- **Reference, control and embedding costs** (`scripts/exact_and_embedding_probe.py`).
+- **Budget** (`scripts/budget_report.py`).
+- **Threshold study** (`scripts/threshold_study.py`).
+- **Exact ground states across the calibration grid** (`scripts/encoded_minima_pilot.py`).
+- **Convex-MIQP certifier** for encoded minima (`qfea/verify.py`) and the λ_one rule (`qfea/qubo.py`).
+- **Results:** `docs/computational-budget.md`, `docs/threshold-sensitivity.md`, `docs/protocol-freeze-proposal.md`, `configs/experiment-v1.0-rc1.json`.
+
+**Findings**
+
+1. **Runtime.** The 19,080 planned runs need 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative). Everything the protocol requires needs 23.5 / 41.1 / 107.3 CPU-hours. No fallback is needed. Sampling takes 92–99% of each run, and SQA costs 6.4–8.3 times SA.
+2. **OpenJij used every core by default.** SQA is now pinned to 1 thread and Trotter 8. Samples are unchanged.
+3. **CBC returned a suboptimal reference.** On the 44-bar easy pilot, CBC reported a design 0.021% heavier than the optimum as optimal (gap 6e-14). Its default objective cutoff increment pruned the true optimum. Fixed with `increment 0` in both CBC call sites, and a regression test checks CBC against Gurobi on all 12 pilot instances. The discrepancy was already in `results/phase0/checks.json` and was missed; that file is regenerated. Targets and weights needed came from Gurobi and are unaffected.
+4. **Encoded minima are now cheap to certify.** The unrestricted BQP route certified only 9-bar Q1 and Q3 in 120 s. The MIQP certifies every pilot model in under 0.3 s and agrees with enumeration.
+5. **Thresholds.** g = 0.001 is finer than every single-bar mass change and than every proposed success threshold. The success sets at 1% grow from 1–5 designs (9 bars) to over 18,000 (44 bars).
+6. **Exact ground states on the pilots:**
+   - Q4 and matched Q2 have identical minima in all 108 cells.
+   - Their minimum is the optimum in 59 of the 60 cells at or above the weight needed. In the 60th (27-bar medium at λ = 10,000, 10 bits) it is an infeasible design 0.012% heavier: finite slack grids break the continuous-slack guarantee.
+   - Q1 and Q3 minima are 0.7–25% heavier than the optimum in every cell but one.
+7. **Run time is not stable across sessions or settings.** It varied up to 1.5× between sessions, and it depends on the penalty weights (0.50–1.49× the timing configuration).
+
+**Not done here:** the controls (random sampling and local search) are specified but not implemented; ANSYS validation is the owner's.
+
 ## Decisions still needed from the owner
 
-These are two separate thresholds:
+Listed with recommendations in `docs/protocol-freeze-proposal.md`:
 
-1. Normalized mass threshold g for the slack precision rule: a resolution setting in units of m_ref.
-2. Near-optimal success threshold: a relative mass gap (m − m_opt)/m_opt for counting a run as a success.
-3. Compute window and hardware for the timing pilot, which covers the 19,080 planned runs plus controls, calibration, exact checks and sweeps.
+- g;
+- the success thresholds;
+- the control budgets;
+- the calibration criterion and grids;
+- the noise scale;
+- the time limit for perturbed-model minima;
+- the compute window and hardware.
 
 ## Owner tasks
 
