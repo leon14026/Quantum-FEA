@@ -6,3 +6,7 @@ openjij==0.13.0
 pulp[cbc]==4.3.1
 gurobipy==14.0.0  # free size-limited licence covers models up to about 2,000 variables
 pytest==9.1.1
+# Timing pilot (scripts/exact_and_embedding_probe.py, figures)
+minorminer==0.2.23
+dwave-networkx==0.8.19
+matplotlib==3.11.2

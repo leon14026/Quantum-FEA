@@ -2,6 +2,12 @@
 
 OpenJij's C++ core needs integer variable labels, so every sampler receives a copy of
 the model relabelled 0..n-1 and samples are mapped back to the original labels.
+
+SQA runs on one thread by default. OpenJij otherwise uses every CPU core (or OMP_NUM_THREADS),
+which makes wall times depend on the machine and unfair against single-threaded SA. With a
+fixed seed its samples do not depend on the thread count (tests/test_solvers.py), so the
+benchmark parallelizes across runs instead. Its Trotter number defaults to 8 in OpenJij 0.13;
+it is passed explicitly so a library default change cannot alter the experiment silently.
 """
 
 from __future__ import annotations
@@ -35,13 +41,16 @@ def simulated_annealing(bqm, num_reads: int, num_sweeps: int, seed: int) -> dict
     return _collect(ss, order, time.perf_counter() - t0)
 
 
-def simulated_quantum_annealing(bqm, num_reads: int, num_sweeps: int, seed: int, trotter: int | None = None) -> dict:
+SQA_DEFAULT_TROTTER = 8  # OpenJij 0.13's own default, made explicit
+
+
+def simulated_quantum_annealing(bqm, num_reads: int, num_sweeps: int, seed: int,
+                                trotter: int = SQA_DEFAULT_TROTTER, num_threads: int = 1) -> dict:
     import openjij as oj
 
     int_bqm, order = _relabelled(bqm)
-    kwargs = {"num_reads": num_reads, "num_sweeps": num_sweeps, "seed": seed}
-    if trotter is not None:
-        kwargs["trotter"] = trotter
+    kwargs = {"num_reads": num_reads, "num_sweeps": num_sweeps, "seed": seed,
+              "trotter": trotter, "num_threads": num_threads}
     t0 = time.perf_counter()
     ss = oj.SQASampler().sample(int_bqm, **kwargs)
     return _collect(ss, order, time.perf_counter() - t0)

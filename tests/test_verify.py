@@ -78,3 +78,35 @@ def test_pilot_cbc_linearization_matches_gurobi():
     assert verify.cbc_linearized_minimum(bqm)["energy"] == pytest.approx(
         verify.gurobi_minimum(bqm)["energy"], abs=1e-9
     )
+
+
+# ---------------------------------------------------------------------- convex MIQP encoded minima
+@pytest.mark.parametrize("level", ["easy", "medium", "hard"])
+@pytest.mark.parametrize("kind", ["Q1", "Q2", "Q3", "Q4"])
+def test_encoded_minimum_miqp_matches_enumeration(kind, level):
+    """The convex MIQP over valid assignments (integer slack) equals exhaustive enumeration with
+    analytically minimized slack, on every target of the enumerable 9-bar pilot."""
+    from qfea import timing as TM
+    from qfea.verify import certified_valid_minimum, encoded_minimum_miqp
+
+    inst = TM.load_pilot(9, level)
+    for lam, bits in ((1000.0, 8), (50.0, 3)):
+        form = TM.formulation(kind, inst, lam, bits)
+        r = encoded_minimum_miqp(inst, form)
+        c = certified_valid_minimum(inst, form)
+        assert r["certified"]
+        assert r["objective"] == pytest.approx(c["objective"], abs=1e-9)
+        assert tuple(r["design"]) in set(c["designs"])  # one of the (possibly tied) minimizers
+        assert r["unrestricted"] == (form.lam_one > r["objective"])
+
+
+def test_encoded_minimum_miqp_matches_unrestricted_bqp_on_triangle():
+    """Where the unrestricted binary QP certifies, it agrees with the MIQP (lam_one large enough)."""
+    from qfea.verify import encoded_minimum_miqp
+
+    inst = load_instance("cases/triangle.json")
+    for form in (Formulation("Q4", 100.0, 50.0, bits=4), Formulation("Q2", 100.0, 25.0, bits=4), Formulation("Q1", 100.0, 1000.0)):
+        r = encoded_minimum_miqp(inst, form)
+        g = verify.gurobi_minimum(build_bqm(inst, form))
+        assert r["certified"] and g["certified"] and r["unrestricted"]
+        assert r["objective"] == pytest.approx(g["energy"], abs=1e-9)

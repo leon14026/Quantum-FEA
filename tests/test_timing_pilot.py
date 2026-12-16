@@ -1,0 +1,165 @@
+"""Timing pilot, budget inputs and the proposed configuration."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from qfea import timing as T
+from qfea.qubo import build_bqm
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = json.loads((ROOT / "configs" / "experiment-v1.0-rc1.json").read_text())
+TARGETS = json.loads((ROOT / "cases" / "targets.json").read_text())["cases"]
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import budget_report as B
+import threshold_study as TS
+
+
+# ---------------------------------------------------------------------- pilot-only guard
+def test_timing_refuses_evaluation_geometries():
+    with pytest.raises(ValueError, match="pilot geometries only"):
+        T.assert_pilot(ROOT / "cases" / "eval" / "eval_09b_s00000.json")
+    T.assert_pilot(T.pilot_path(44))  # accepted
+    assert set(T.PILOTS) == {9, 14, 27, 44}
+
+
+def test_representative_formulations():
+    inst = T.load_pilot(9, "medium")
+    q2 = T.formulation("Q2", inst, 1000.0, 8)
+    q3 = T.formulation("Q3", inst, 1000.0, 8)
+    assert q2.lam_target == 500.0 and q2.bits == 8  # matched comparison: half weight
+    assert q3.centre == pytest.approx((inst.lower + inst.upper) / 2) and q3.name == "Q3b"
+
+
+def test_bqm_stats_dynamic_range():
+    inst = T.load_pilot(9, "medium")
+    bqm = build_bqm(inst, T.formulation("Q4", inst, 1000.0, 8))
+    s = T.bqm_stats(bqm)
+    coefs = np.abs(np.concatenate([list(bqm.linear.values()), list(bqm.quadratic.values())]))
+    coefs = coefs[coefs > 0]
+    assert s["dynamic_range"] == pytest.approx(coefs.max() / coefs.min())
+    assert s["variables"] == bqm.num_variables and s["couplings"] == bqm.num_interactions
+
+
+@pytest.mark.parametrize("solver", ["SA", "SQA"])
+def test_one_run_times_every_stage(solver):
+    inst = T.load_pilot(9, "medium")
+    form = T.formulation("Q4", inst, 1000.0, 4)
+    r = T.one_run(inst, form, build_bqm(inst, form), solver, reads=5, sweeps=20, seed=T.TIMING_SEED_BASE)
+    stages = ("convert", "sampler_init", "sample", "collect", "decode_validate")
+    assert all(r[k] >= 0 for k in stages) and r["n_reads"] == 5
+    assert r["run_total"] == pytest.approx(sum(r[k] for k in stages), rel=1e-6, abs=1e-4)
+
+
+def test_quick_timing_run_writes_a_complete_report(tmp_path):
+    out = tmp_path / "quick.json"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "timing_pilot.py"), "--quick", "--out", str(out)],
+                   check=True, cwd=ROOT, capture_output=True)
+    d = json.loads(out.read_text())
+    assert d["hardware"]["logical_cpus"] >= 1 and d["hardware"]["packages"]["openjij"]
+    assert {(g["solver"]) for g in d["groups"]} == {"SA", "SQA"}
+    for g in d["groups"]:
+        assert g["rss_mb"]["peak"] >= g["rss_mb"]["start"] > 0
+        for res in g["results"]:
+            assert res["cell"]["size"] == 9 and len(res["runs"]) == 2 and res["runs"][0]["warmup"]
+            assert "n_feasible" not in res["runs"][0]  # costs only, no sample quality
+
+
+def test_summary_statistics():
+    s = T.summarize([1.0, 2.0, 3.0, 4.0])
+    assert s["median"] == 2.5 and s["min"] == 1 and s["max"] == 4 and s["n"] == 4
+
+
+# ---------------------------------------------------------------------- slack precision rule
+@pytest.mark.parametrize("g", [0.0005, 0.001, 0.002])
+@pytest.mark.parametrize("lam", [10.0, 1e3, 1e5])
+@pytest.mark.parametrize("kind", ["Q4", "Q2"])
+def test_required_bits_is_the_smallest_meeting_the_rule(g, lam, kind):
+    width = B.WIDTH
+    b = TS.required_bits(g, lam, width, kind)
+    assert b == B.required_bits(g, lam, kind)
+    factor = 4 if kind == "Q4" else 2
+    resid = lambda bits: lam * (width / (2**bits - 1)) ** 2 / factor
+    assert resid(b) <= 0.1 * g
+    if b > 1:
+        assert resid(b - 1) > 0.1 * g
+
+
+def test_threshold_study_residuals_verified():
+    d = json.loads((ROOT / "results" / "phase0" / "threshold_study.json").read_text())
+    assert d["precision"]["verified_residuals"]
+    for key, v in d["precision"]["verified_residuals"].items():
+        assert v["within_bound"] and v["worst_weighted_residual"] <= 1e-4 * (1 + 1e-9), key
+    for name, e in d["instances"].items():
+        succ = [e["success"][str(gp)] for gp in d["gaps"]]
+        assert succ[0]["count"] >= 1, name  # the optimum itself is always inside
+        # Success sets are nested. A count that hit the pool cap or time limit is only a lower
+        # bound, so the check applies wherever the wider set's count is exact.
+        for narrow, wide in zip(succ, succ[1:]):
+            if wide["exact"]:
+                assert narrow["exact"] and narrow["count"] <= wide["count"], name
+            if not narrow["exact"]:
+                assert not wide["exact"], name
+
+
+# ---------------------------------------------------------------------- proposed configuration
+def test_configuration_is_marked_proposed_and_consistent():
+    assert CONFIG["status"].startswith("PROPOSED")
+    ev = CONFIG["instances"]["evaluation_cases"]
+    assert ev == sorted(k for k in TARGETS if k.startswith("eval")) and len(ev) == 20
+    assert CONFIG["instances"]["pilot_cases"] == sorted(k for k in TARGETS if k.startswith("pilot"))
+    assert CONFIG["instances"]["bone_showcase_cases"] == sorted(k for k, e in TARGETS.items() if e.get("showcase_eligible"))
+    for name in ev + CONFIG["instances"]["pilot_cases"]:
+        folder = "eval" if name.startswith("eval") else "pilot"
+        assert (ROOT / "cases" / folder / f"{name}.json").exists()
+    assert set(CONFIG["instances"]["sensitivity_subset"]["cases"]) <= set(ev)
+    assert CONFIG["engineering_model"]["frozen"] is True
+
+
+def test_seed_streams_are_distinct():
+    streams = CONFIG["seeds"]["streams"]
+    numeric = [v for v in streams.values() if isinstance(v, int)]
+    assert len(numeric) == len(set(numeric))
+    assert T.TIMING_SEED_BASE not in numeric
+
+
+def test_core_run_count_matches_protocol():
+    core = CONFIG["experiments"]["core"]
+    n = core["instances"] * core["replicates"] * (core["controls"] + len(core["annealers"]) * core["formulations"])
+    show = CONFIG["experiments"]["showcase"]
+    assert n == 18_000
+    assert n + show["instances"] * show["replicates"] * len(show["annealers"]) == 19_080
+
+
+# ---------------------------------------------------------------------- saved pilot results
+def test_encoded_minima_pilot_results_match_the_reported_findings():
+    """docs/threshold-sensitivity.md quotes these counts; keep them tied to the saved data."""
+    d = json.loads((ROOT / "results" / "phase0" / "encoded_minima_pilot.json").read_text())
+    models = [m for r in d["instances"].values() for m in r["models"].values()]
+    assert len(models) == 12 * 5 * 9
+    assert all(m["certified"] and m["unrestricted"] for m in models)
+    above = below = opt_above = infeasible_below = 0
+    for r in d["instances"].values():
+        for lam in d["lam_grid"]:
+            q4, q2 = r["models"][f"Q4,lam={lam:g}"], r["models"][f"Q2,lam={lam:g}"]
+            assert q4["feasible"] == q2["feasible"] and q4["mass_gap"] == pytest.approx(q2["mass_gap"], abs=1e-12)
+            if lam >= r["weight_needed"]:
+                above += 1
+                opt_above += q4["feasible"] and abs(q4["mass_gap"]) < 1e-9
+            else:
+                below += 1
+                infeasible_below += (not q4["feasible"]) and q4["mass_gap"] < 0
+    assert (above, opt_above, below, infeasible_below) == (60, 59, 48, 48)
+
+
+def test_budget_counts_the_planned_runs_and_orders_the_scenarios():
+    b = json.loads((ROOT / "results" / "timing" / "budget.json").read_text())
+    sc = b["scenarios"]
+    assert all(s["planned_19080"]["runs"] == 19_080 for s in sc.values())
+    cpu = [sc[k]["cpu_hours_with_overhead"] for k in ("optimistic", "expected", "conservative")]
+    assert cpu == sorted(cpu)
+    assert b["session_drift"]["max_factor"] >= b["session_drift"]["median_factor"] >= 1.0

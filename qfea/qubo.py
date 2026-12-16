@@ -83,6 +83,27 @@ def m_ref_of(inst: Instance, form: Formulation) -> float:
     return form.m_ref if form.m_ref is not None else inst.heaviest_mass()
 
 
+def heaviest_design(inst: Instance) -> tuple:
+    """The all-heaviest valid design: each bar at its heaviest admissible size."""
+    return tuple(int(adm[int(np.argmax(inst.mcoef[i, adm]))]) for i, adm in enumerate(inst.admissible))
+
+
+def u_ref(inst: Instance, form: Formulation) -> float:
+    """Encoded objective of the heaviest design with its best slack setting (the lam_one rule's
+    reference value; see configs/experiment-v1.0-rc1.json, formulations.lam_one_rule)."""
+    d = heaviest_design(inst)
+    return inst.mass(d) / m_ref_of(inst, form) + form.lam_target * float(min_residual(inst, form, inst.z(d)))
+
+
+def lam_one_by_rule(inst: Instance, form: Formulation, kappa: float) -> float:
+    """lam_one = kappa * U_ref. For kappa > 1 every invalid assignment (at least one violated
+    one-hot group, all other terms nonnegative) costs at least kappa * U_ref > U_ref, which is no
+    less than the valid minimum, so no invalid state can be a minimum."""
+    if kappa <= 1:
+        raise ValueError("kappa must exceed 1")
+    return kappa * u_ref(inst, form)
+
+
 # ---------------------------------------------------------------------- building
 def _add_square(bqm: dimod.BinaryQuadraticModel, terms: dict, const: float, weight: float) -> None:
     """Add weight * (sum_v w_v v + const)^2 for binary v, using v^2 = v."""

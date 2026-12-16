@@ -116,7 +116,9 @@ def cbc_linearized_minimum(bqm: dimod.BinaryQuadraticModel, time_limit: float | 
         prob += y >= x[a] + x[b] - 1
         expr.append(float(J[a, b]) * y)
     prob += pulp.lpSum(expr) + offset
-    kwargs = {"msg": False, "gapRel": 0.0}
+    # "increment 0": CBC's default objective cutoff increment can prune the true minimum when
+    # energies differ by less than it (see qfea.exact._milp_once).
+    kwargs = {"msg": False, "gapRel": 0.0, "options": ["increment 0"]}
     if time_limit:
         kwargs["timeLimit"] = time_limit
     stats = prob.solve(pulp.getSolver("COIN_CMD", **kwargs))
@@ -140,3 +142,82 @@ def energy_check(inst: Instance, form: Formulation, bqm, n_samples: int = 2000, 
         sample = dict(zip(order, rng.integers(0, 2, len(order)).tolist()))
         worst = max(worst, abs(bqm.energy(sample) - direct_objective(inst, form, sample)))
     return worst
+
+
+def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | None = None,
+                         threads: int | None = None) -> dict:
+    """Exact minimum of an encoded model over valid one-hot assignments, as a convex MIQP.
+
+    For a valid assignment the objective is m/m_ref + lam * R, with R convex quadratic in
+    z = sum a_ik x_ik and in the slack values. Slack bit strings are replaced by one integer per
+    slack, s in {0, ..., 2^B - 1}, which spans exactly the same values. Gurobi solves this
+    convex model quickly at every pilot size, where the unrestricted binary quadratic program
+    (gurobi_minimum) does not certify beyond the smallest models.
+
+    The valid-only minimum is the unrestricted minimum when lam_one exceeds it (every invalid
+    assignment costs at least lam_one, since every other term is nonnegative); "unrestricted"
+    reports that condition. The decoded minimizer is re-evaluated with direct_objective.
+    """
+    import gurobipy as gp
+    from gurobipy import GRB
+
+    from .qubo import direct_objective, m_ref_of, slack_step, slack_vars, xvar
+
+    bars = range(inst.truss.n_bars)
+    md = gp.Model(env=gp.Env(params={"OutputFlag": 0}))
+    md.Params.MIPGap = 0.0
+    md.Params.FeasibilityTol = 1e-9
+    md.Params.IntFeasTol = 1e-9
+    if threads is not None:
+        md.Params.Threads = threads
+    if time_limit:
+        md.Params.TimeLimit = time_limit
+    x = {(i, k): md.addVar(vtype=GRB.BINARY) for i in bars for k in inst.admissible[i]}
+    for i in bars:
+        md.addConstr(gp.quicksum(x[i, k] for k in inst.admissible[i]) == 1)
+    z = gp.quicksum(float(inst.a[i, k]) * v for (i, k), v in x.items())
+    mass = gp.quicksum(float(inst.mcoef[i, k]) * v for (i, k), v in x.items())
+    m_ref = m_ref_of(inst, form)
+    lam, l, u = form.lam_target, inst.lower, inst.upper
+    slacks = {}
+    if form.kind in ("Q2", "Q4"):
+        d = slack_step(inst, form.bits)
+        top = 2**form.bits - 1
+        names = ("s",) if form.kind == "Q4" else ("sL", "sU")
+        slacks = {n: md.addVar(vtype=GRB.INTEGER, lb=0, ub=top) for n in names}
+    if form.kind == "Q1":
+        r = (z - 1.0) * (z - 1.0)
+    elif form.kind == "Q3":
+        r = (z - form.centre) * (z - form.centre)
+    elif form.kind == "Q4":
+        e = z - l - d * slacks["s"]
+        r = e * e
+    else:
+        e1 = z - l - d * slacks["sL"]
+        e2 = u - z - d * slacks["sU"]
+        r = e1 * e1 + e2 * e2
+    md.setObjective(mass / m_ref + lam * r, GRB.MINIMIZE)
+    md.optimize()
+    if md.SolCount == 0:
+        return {"status": str(md.Status), "certified": False, "objective": None}
+    design = tuple(int(max(inst.admissible[i], key=lambda k: x[i, k].X)) for i in bars)
+    sample = {xvar(i, k): int(k == design[i]) for i in bars for k in inst.admissible[i]}
+    slack_ints = {n: int(round(v.X)) for n, v in slacks.items()}
+    for n, val in slack_ints.items():
+        for b, var in enumerate(slack_vars(n, form.bits)):
+            sample[var] = (val >> b) & 1
+    direct = direct_objective(inst, form, sample)
+    certified = bool(md.Status == GRB.OPTIMAL and abs(direct - md.ObjVal) <= 1e-9 * max(1.0, abs(direct)))
+    return {
+        "status": "Optimal" if md.Status == GRB.OPTIMAL else str(md.Status),
+        "certified": certified,
+        "objective": direct,
+        "solver_objective": md.ObjVal,
+        "bound": md.ObjBound,
+        "design": list(design),
+        "slack": slack_ints,
+        "feasible": bool(inst.feasible(design)),
+        "mass": inst.mass(design),
+        "unrestricted": bool(certified and form.lam_one > direct),
+        "sample": sample,
+    }
