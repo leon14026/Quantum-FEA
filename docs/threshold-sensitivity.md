@@ -92,17 +92,31 @@ The chance that one uniformly random valid design succeeds at 1% is 10^-3.5 to 1
 
 ## Exact ground states across the calibration grid
 
-**What a perfect sampler would return.** Data: `results/phase0/encoded_minima_pilot.json`, from `scripts/encoded_minima_pilot.py`.
+**What a perfect ground-state sampler would return.** Data: `results/phase0/encoded_minima_pilot.json`, from `scripts/encoded_minima_pilot.py`.
 
-- **Method.** The new convex-MIQP certifier (`qfea.verify.encoded_minimum_miqp`) found the minimum of every pilot model in the proposed calibration grid: 12 instances × 5 formulations × 9 weights = 540 models.
-- **Settings.** Slack bits come from the precision rule at g = 0.001, and λ_one = 1.5 U_ref.
-- **Cost.** Every minimum was certified, in at most 0.19 s.
-- **The minima are valid one-hot designs.** Since λ_one exceeds each minimum, every one is also the unrestricted minimum.
+- **Models.** 12 pilot instances × 5 formulations × 9 weights = 540 models, with slack bits from the precision rule at g = 0.001 and λ_one = 1.5 U_ref.
+- **Minimum energy.** Certified by the convex-MIQP certifier (`qfea.verify.encoded_minimum_miqp`).
+- **Every minimizer, not just one.** One optimizer proves the minimum energy E* but cannot exclude another design with the same energy and a different feasibility or mass class. So each model's ties are enumerated (`qfea.verify.encoded_minimizers`): the model is solved again with a no-good cut on each tied design, until the next certified optimum lies more than 1e-7 above E*.
+  - **Tie.** Within 1e-9 of E*, the project's tie convention.
+  - **Near tie.** Between 1e-9 and 1e-7 above E*, outside the tie convention but within solver round-off. Reported, and it makes the model's class unresolved if it would change the class.
+- **Result.** All 540 models certified, every tie enumeration complete, and every minimum unique. The nearest other design was at least 2.0e-6 above E*, with no near ties. The classification below is therefore settled for these pilots.
+- **Cost.** 2 MIQP solves per model, at most 0.41 s.
+- **Validity.** Since λ_one exceeds E*, no invalid one-hot state can tie, so each minimum is also the unrestricted minimum.
 - **Scope.** These are exact properties of the encodings, not sampler results. Nothing here was used to choose g, a threshold or a calibration setting.
 
 ![Exact ground states across the calibration grid](figures/encoded_minima_pilot.png)
 
-**Q4 and matched Q2** have the same minimum in every one of the 108 cells.
+**Ground states by formulation and centre** (cells out of 108 = 12 pilot instances × 9 weights):
+
+| Formulation | Minimum feasible | Minimum within 0.5% | Within 1% | Within 2% | Minimum mass gap (feasible cells) |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | 108 | 0 | 0 | 1 | 1.7–25% |
+| Q3, centre at band midpoint (f = 0.5) | 107 | 0 | 0 | 0 | 4.8–19% |
+| Q3, centre at f = 0.75 | 107 | 0 | 1 | 7 | 0.7–18% |
+| Q4 | 59 | 59 | 59 | 59 | 0 (the optimum) |
+| Q2 at half weight | 59 | 59 | 59 | 59 | 0 (the optimum) |
+
+**Q4 and matched Q2** have the same unique minimum in every one of the 108 cells.
 
 - **Above the weight needed.** The minimum is the engineering optimum in 59 of the 60 cells where λ is at least the instance's continuous-slack weight needed.
 - **Below it.** The minimum is a lighter infeasible design in all 48 cells where λ is lower, as the continuous analysis predicts.
@@ -111,25 +125,33 @@ The chance that one uniformly random valid design succeeds at 1% is 10^-3.5 to 1
 **The one exception: continuous-slack analysis is not a guarantee for finite bits.**
 
 - **The case.** 27-bar medium at λ = 10,000 with 10 slack bits, where the weight needed is 49.
-- **What wins.** The minimum is an infeasible design 0.012% heavier than the optimum, whose deflection lies 5e-6 outside the band.
+- **What wins.** The unique minimum is an infeasible design 0.012% heavier than the optimum, whose deflection lies 5e-6 outside the band.
 - **Why.** The precision rule bounds each feasible design's weighted slack residual by 0.1g. A design just outside the band pays λ·d², almost nothing when d is tiny, and can carry a smaller residual than the optimum. Its total then comes out lower.
 - **Not monotone in λ.** The same instance has the optimum as its minimum at 3,160 and at 31,600, because the effect depends on how the slack grid lines up with the designs' deflections.
-- **Consequence.** Sampler failures cannot be blamed on the sampler without certifying the encoded minimum. The MIQP makes that certification cheap, so the proposal certifies every unperturbed model.
+- **Consequence.** A sampler failure cannot be attributed without certifying the encoded minimum of the model actually sampled, including its ties.
 
-**Q1 and Q3 cannot reach the primary threshold by their ground state.**
+**Q1 and Q3: a 1% success from a ground-state read is possible in one cell only.**
 
-- **Q1** targets the band centre, and **Q3 with the midpoint centre** behaves the same way. Their minima are feasible but 1.7–25% heavier (Q1) and 4.8–19% heavier (Q3 midpoint) than the optimum. The one exception is 9-bar hard at λ = 10, where both Q3 minima fall outside the band.
-- **Q3 with its centre at 0.75 of the band** is closer but still 0.7–18% heavier. It is within 1% in one cell of 108 (9-bar medium, λ = 10).
-- **The light designs sit at the flexible band edge,** while these targets pull the deflection toward the middle.
-- **So any 1% success for Q1 and Q3 comes from excited states.** Those are reads the sampler leaves above the ground state, which the "lightest verified-feasible read" rule then picks out.
-- **Better sampling can lower their success rate.** For Q1 and Q3, the success rate does not measure how well the sampler solves the encoded model.
-- **The primary contrasts mix encoding and sampler.** Q4 − Q1 and Q3c − Q1 compare a formulation whose ground state is the optimum, once λ is large enough, against ones whose ground state never is. The size of the contrast depends on how much excited-state spread each sampler produces.
+- **Q1 and Q3 at the midpoint** have no certified minimizer within 1% in any cell. Their minima are feasible but heavier: the light designs sit at the flexible band edge, while these targets pull the deflection toward the middle.
+- **Q3 at f = 0.75** has a minimizer within 1% in one cell (9-bar medium, λ = 10, gap 0.74%). There, a ground-state read is itself a 1% success.
+- **Everywhere else** (323 of the 324 Q1 and Q3 cells), a 1% success can only come from a read whose energy is above E*.
+- **The run-result rule is what picks those reads out.** It selects the lightest verified-feasible read of the run. So in those cells a better ground-state sampler can score lower, and the success rate does not measure how well the sampler solves the encoded model.
+- **The primary contrasts mix encoding and sampler.** Q4 − Q1 and Q3c − Q1 compare a formulation whose ground state is the optimum (once λ passes the weight needed) against ones whose ground state almost never is. The size of the contrast depends on how much spread above the ground state each sampler leaves.
+
+**Lowest observed energy is not the ground energy.** A run's lowest-energy read can itself be an excited state. Each read is therefore classed by its energy against the certified E* of its model, within 1e-9, and never by being the lowest the run saw (`qfea.attribution.classify_run`). Regression tests cover:
+
+- tied minimizers that differ in feasibility;
+- ties between the optimum and heavier mirror designs;
+- a near tie;
+- an incomplete enumeration;
+- a run that misses the ground state yet succeeds through an excited read that is also its lowest observed energy;
+- a run that hits the ground state.
 
 None of this is a reason to change the formulations, which the frozen scope fixes. It is a reason to report each run against the certified ground state of its own model:
 
-1. the encoded-minimum mass gap and feasibility per model, which is exact and cheap;
-2. how often a run's lowest-energy read is that minimum;
-3. whether a run's success came from its lowest-energy read or from an excited state.
+1. each model's ground class per threshold: all minimizers succeed, no minimizer succeeds, mixed, or unresolved;
+2. each run's lowest observed energy gap to E*, and whether it hit the ground state;
+3. for each success, whether the run result is a ground-state read or an excited read.
 
 The proposal adds these as secondary measures (see `docs/protocol-freeze-proposal.md`). How far the Q3c centre grid should extend, which here stops at 0.75 of the band, is listed there as an owner decision.
 

@@ -21,13 +21,19 @@ Labels used throughout:
 | | Optimistic | Expected | Conservative |
 | --- | --- | --- | --- |
 | The 19,080 planned runs (core annealers, controls, showcase) | 4.4 CPU-h | 8.2 CPU-h | 24.9 CPU-h |
-| Everything the protocol requires (58,008 sampled runs, references, embeddings) | 23.5 CPU-h | 41.1 CPU-h | 107.3 CPU-h |
-| Wall time on this machine (2 workers) | 14 h | 26 h | 75 h |
-| Wall time, 4 cores | 7 h | 14 h | 45 h |
-| Wall time, 8 cores | 4 h | 7 h | 24 h |
+| Everything the protocol requires (58,008 sampled runs, references, embeddings) | 22.0 CPU-h | 39.4 CPU-h | 105.3 CPU-h |
+| Wall time on this machine (2 workers) | 13 h | 25 h | 73 h |
+| Wall time, 4 cores | 6.5 h | 13 h | 44 h |
+| Wall time, 8 cores | 3.4 h | 7 h | 24 h |
 | Peak memory | 0.25 GB at 2 workers, about 1 GB at 8 workers (126 MB per worker, measured) | | |
 
-**The plan is not excessive,** and no reduced design is proposed. It fits a single workstation in a day or two, or this 2-core machine in one to three days. If the owner wanted 4,000 sweeps everywhere instead of 1,000, the expected total would rise to 94 CPU-h (31 CPU-h for the 19,080 planned runs).
+**The plan is not excessive,** and no reduced design is proposed. It fits a single workstation in a day or two, or this 2-core machine in one to three days. If the owner wanted 4,000 sweeps everywhere instead of 1,000, the expected total would rise to 92 CPU-h (31 CPU-h for the 19,080 planned runs).
+
+**Revision after review (16 Dec).** Three things changed:
+
+- **Fewer perturbed exact solves.** Quantization is deterministic, so its three draws were one model, and the 9-bar perturbed exact solves fall from 324 to 252.
+- **Tie enumeration.** Encoded minima now include a search for ties, about twice the cost of a single solve.
+- **Net effect.** The totals fell by about 1.5–2 CPU-h (previously 23.5 / 41.1 / 107.3). Sampled runs are unchanged.
 
 ## Machine and method
 
@@ -129,9 +135,11 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 | Lightest feasible design, CBC MILP | 0.24 s | 0.02 s | 0.02 s | 0.04 s |
 | Weight needed (Gurobi) | 0.18 s | 1.9 s | 0.39 s | 1.6 s |
 | Encoded minimum, convex MIQP (median and max over 3 levels × 4 formulations × 2 weights, 1 thread) | 0.004 / 0.04 s | 0.013 / 0.06 s | 0.02 / 0.18 s | 0.10 / 0.29 s |
+| Encoded minimum with tie enumeration (2 solves; the budget uses these times, from the 540 pilot models) | at most 0.41 s per model at any size; 36 s for all 540 | | | |
 | Encoded minimum, unrestricted Gurobi BQP, 120 s limit | Q1 and Q3b certified in 19 s; Q2 and Q4 unresolved | unresolved | unresolved | unresolved |
 
 - **The MIQP certified all 96 models.** The unrestricted BQP route is kept only as evidence that it does not scale.
+- **Ties.** Every one of the 540 pilot models in `results/phase0/encoded_minima_pilot.json` has a unique minimum; the second solve proves it.
 - **Perturbed models.** Quantized and noisy models are generic QUBOs the MIQP cannot certify, so their minima are costed at 9 bars only, with the BQP times above.
 - **CBC bug, now fixed.** While cross-checking references for this work, CBC turned out to return a suboptimal design on the 44-bar easy pilot (see `docs/phase0-log.md`).
 - **Timing caveats.** The MILP times above are for the medium targets, and the CBC times predate the fix. A spot check with the fix took 0.05–0.07 s at 44 bars.
@@ -159,8 +167,9 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 
 - **Base costs.** Each component's run count comes from the proposed config. Evaluation instances are costed with the pilot of the same size, which has the same model size.
 - **Settings.** Slack bits follow the precision rule at g = 0.001 (Q4 at λ = 1,000: 9 bits; Q2 at λ/2: 9 bits). Other settings use the measured ratios above.
-- **Encoded minima.** Every distinct unperturbed model is certified by the MIQP: 1,494 models.
-- **Perturbed 9-bar models.** These are costed with the BQP times above, 120 s for Q2 and Q4 since those runs hit the limit.
+- **Encoded minima.** Every distinct unperturbed model is certified by the MIQP with tie enumeration: 1,494 models. The cost is the measured time per pilot model, including the extra solve.
+- **Perturbed 9-bar models.** There are 252 distinct models: 3 levels × 4 formulations × (3 deterministic quantization settings + 6 noise settings × 3 draws). Repeats are cached by model key. They are costed with the BQP times above, 120 s for Q2 and Q4 since those runs hit the limit.
+- **Perturbation runs.** 135 per instance, formulation and sampler: 15 seeds on each quantized model, and 3 draws × 5 seeds for each noise setting. That is 12,960 in total.
 - **Embeddings.** Clique embeddings use their measured times. The 288 heuristic embeddings use the measured median (optimistic), the midpoint between median and timeout (expected), and the timeout (conservative).
 
 **Scenarios:**
@@ -190,14 +199,14 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 | Schedule check (4,000 sweeps) | 960 | 1.1 | 1.9 | 5.8 |
 | Quantization and noise | 12,960 | 3.7 | 6.8 | 20.6 |
 | Engineering references (MILP, CBC cross-check, weight needed) | | 0.09 | 0.11 | 0.13 |
-| Encoded minima, convex MIQP (1,494 models) | | 0.02 | 0.03 | 0.09 |
-| Encoded minima of perturbed 9-bar models (BQP, time-limited) | | 6.6 | 7.8 | 9.4 |
+| Encoded minima, convex MIQP with tie enumeration (1,494 models) | | 0.02 | 0.05 | 0.15 |
+| Encoded minima of perturbed 9-bar models (252 BQP solves, time-limited) | | 5.1 | 6.1 | 7.3 |
 | Embedding | 288 heuristic | 0.60 | 3.4 | 7.2 |
-| **Total** | 58,008 sampled | **23.5** | **41.1** | **107.3** |
+| **Total** | 58,008 sampled | **22.0** | **39.4** | **105.3** |
 
 ![CPU hours by component](figures/budget_by_component.png)
 
-**Wall time** = CPU time ÷ (workers × efficiency): 14 h / 26 h / 75 h on this machine's 2 workers, 7 / 14 / 45 h on 4 cores, and 4 / 7 / 24 h on 8 cores. Parallel efficiency beyond 2 workers is an assumption: memory bandwidth and shared caches usually lower it, so it is set lower than the 2-worker measurement.
+**Wall time** = CPU time ÷ (workers × efficiency): 13 h / 25 h / 73 h on this machine's 2 workers, 6.5 / 13 / 44 h on 4 cores, and 3.4 / 7 / 24 h on 8 cores. Parallel efficiency beyond 2 workers is an assumption: memory bandwidth and shared caches usually lower it, so it is set lower than the 2-worker measurement.
 
 **Storage (extrapolated).** Every read stored bit-packed takes at most 200 bits, so 100 reads per run is about 2.5 kB plus energies. Across 58,008 sampled runs that is under 0.2 GB.
 
@@ -205,7 +214,7 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 
 1. **SQA sampling** is 86–89% of annealer time at every size. Its cost is linear in Trotter number, reads and sweeps, so any change to those moves the budget directly.
 2. **Calibration** is the largest single component (17,280 runs, all four formulations over the 9-point weight grid, 2 values of κ, 10 seeds). It runs on pilots only, and it must finish before the main experiment.
-3. **Perturbed-model minima.** About 85% of this time is spent waiting for Q2 and Q4 BQPs to reach their time limit. None of those certified at 120 s on the pilot. Lowering the limit, for example to 30 s, would save about 4–5 CPU-h. It is listed as an owner decision.
+3. **Perturbed-model minima.** About 85% of this time is spent waiting for Q2 and Q4 BQPs to reach their time limit. None of those certified at 120 s on the pilot. Lowering the limit, for example to 30 s, would save about 3–4 CPU-h. It is listed as an owner decision.
 4. **Quantization and noise runs:** 12,960 runs at full sampling cost.
 5. **Heuristic embeddings** at 27 and 44 bars probably run to their timeout. Their cost is bounded by it.
 

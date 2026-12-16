@@ -200,7 +200,7 @@ Exploratory, pilot geometries only. No evaluation geometry was run, no evaluatio
 
 **Findings**
 
-1. **Runtime.** The 19,080 planned runs need 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative). Everything the protocol requires needs 23.5 / 41.1 / 107.3 CPU-hours. No fallback is needed. Sampling takes 92–99% of each run, and SQA costs 6.4–8.3 times SA.
+1. **Runtime.** The 19,080 planned runs need 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative). Everything the protocol requires needs 23.5 / 41.1 / 107.3 CPU-hours (22.0 / 39.4 / 105.3 after the review revision below). No fallback is needed. Sampling takes 92–99% of each run, and SQA costs 6.4–8.3 times SA.
 2. **OpenJij used every core by default.** SQA is now pinned to 1 thread and Trotter 8. Samples are unchanged.
 3. **CBC returned a suboptimal reference.** On the 44-bar easy pilot, CBC reported a design 0.021% heavier than the optimum as optimal (gap 6e-14). Its default objective cutoff increment pruned the true optimum. Fixed with `increment 0` in both CBC call sites, and a regression test checks CBC against Gurobi on all 12 pilot instances. The discrepancy was already in `results/phase0/checks.json` and was missed; that file is regenerated. Targets and weights needed came from Gurobi and are unaffected.
 4. **Encoded minima are now cheap to certify.** The unrestricted BQP route certified only 9-bar Q1 and Q3 in 120 s. The MIQP certifies every pilot model in under 0.3 s and agrees with enumeration.
@@ -208,10 +208,36 @@ Exploratory, pilot geometries only. No evaluation geometry was run, no evaluatio
 6. **Exact ground states on the pilots:**
    - Q4 and matched Q2 have identical minima in all 108 cells.
    - Their minimum is the optimum in 59 of the 60 cells at or above the weight needed. In the 60th (27-bar medium at λ = 10,000, 10 bits) it is an infeasible design 0.012% heavier: finite slack grids break the continuous-slack guarantee.
-   - Q1 and Q3 minima are 0.7–25% heavier than the optimum in every cell but one.
+   - Q1 and Q3 minima are feasible in 322 of 324 cells. Their minima are within 1% of the optimum in 1 cell (Q3 at 0.75 of the band, 9-bar medium, λ = 10; 0.74%). (Corrected after review; see the next entry.)
 7. **Run time is not stable across sessions or settings.** It varied up to 1.5× between sessions, and it depends on the penalty weights (0.50–1.49× the timing configuration).
 
 **Not done here:** the controls (random sampling and local search) are specified but not implemented; ANSYS validation is the owner's.
+
+## Review of PR #3: revisions (2026-12-16)
+
+The review asked for three corrections before freezing. Pilots and synthetic data only; evaluation stays closed and the configuration stays proposed.
+
+1. **Statistical independence.** The 60 targets share 20 geometries, so the geometry is now the unit of inference (`qfea/stats.py`).
+   - **Intervals.** Stratified bootstrap of the five geometry IDs per size, carrying all targets, methods and replicates together.
+   - **Weights.** Unresolved targets get weight 0; resolved targets get weight 1.
+   - **Test.** Each primary p-value comes from an exact two-sided cluster sign-flip test over all 2^20 sign patterns, then Holm.
+   - **Synthetic checks** (`tests/test_stats.py`): resamples keep whole geometries, five per size, every target, replicate and method pair. On one synthetic set with a shared geometry effect, resampling targets gave a 1.7× narrower interval that excluded zero; the geometry interval included it (sign-flip p = 0.14).
+2. **Ground-state claims.**
+   - **Corrected claim.** "Any 1% success for Q1 and Q3 comes from excited states" was wrong: Q3 at f = 0.75 has a ground state within 1% in one pilot cell. Counts are now given by formulation and centre (`docs/threshold-sensitivity.md`).
+   - **Ties enumerated.** One MIQP optimizer certifies the minimum energy only, so every tied design is now enumerated with no-good cuts, and near ties up to 1e-7 are reported (`qfea.verify.encoded_minimizers`). All 540 pilot models have a unique minimum, with the next design at least 2.0e-6 above.
+   - **Two energies kept apart.** Runs are scored against the certified ground energy, never against the lowest energy they observed (`qfea/attribution.py`).
+   - **Regression tests** (`tests/test_attribution.py`) cover:
+     - triangle ties that differ in feasibility;
+     - ties that differ in mass class;
+     - a near tie;
+     - an incomplete enumeration;
+     - coarse slack moving the Q4 ground state;
+     - runs that miss or hit the ground state.
+3. **Perturbation budget.**
+   - **Quantization is deterministic,** so its three "draws" were one model. Each quantization setting is now one model with 15 sampling seeds.
+   - **Noise settings** keep 3 independent draws × 5 seeds.
+   - **Exact solves are cached by model key** (`qfea/perturb.py`). The 9-bar exact solves fall from 324 to 252; sampled runs stay at 12,960.
+   - **Budget.** Totals are now 22.0 / 39.4 / 105.3 CPU-hours.
 
 ## Decisions still needed from the owner
 

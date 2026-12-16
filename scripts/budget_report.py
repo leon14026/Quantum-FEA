@@ -172,7 +172,18 @@ def annealer_seconds(cells, core, fits, size, solver, kind, sweeps=1000, bits=8,
     return t
 
 
+GROUND = ROOT / "results" / "phase0" / "encoded_minima_pilot.json"
+
+
 def miqp_seconds(probe, size: int, which: str) -> float:
+    """Seconds to certify one model's minimum AND enumerate its ties (measured on the 540 pilot
+    models of encoded_minima_pilot.json, two or more MIQP solves each); falls back to the probe's
+    single-solve times if that file is absent."""
+    if GROUND.exists():
+        g = json.loads(GROUND.read_text())
+        vals = [m["seconds"] for name, r in g["instances"].items() if name.startswith(f"{size}b-") for m in r["models"].values()]
+        if vals:
+            return stat(vals, which)
     vals = [v["seconds"] for k, v in probe["miqp"].items() if k.startswith(f"{size}b,")]
     return stat(vals, which)
 
@@ -271,10 +282,11 @@ def components(cells, probe, cfg, scen, drift: dict | None = None, interleaved=N
     e = ex["schedule_check"]
     comp["schedule check (4000 sweeps)"] = anneal(per_size_subset, e["seeds"], bits_by_kind=bits_rep, sweeps_=4000, new_models=False)
     e = ex["quantization_noise"]
-    n_settings = sum(len(v) for v in e["settings"].values())
-    # Quantized or noisy models lose the structure the MIQP certifier uses; they count separately.
-    comp["quantization and noise"] = anneal(per_size_subset, e["seeds_per_draw"] * e["replicate_draws"],
-                                            bits_by_kind=bits_rep, mult=n_settings, new_models=False)
+    # Deterministic quantization: one model per setting, 15 sampling seeds. Noise: 3 independent
+    # draws x 5 seeds per setting. Quantized or noisy models lose the structure the MIQP certifier
+    # uses; their exact solves count separately below.
+    comp["quantization and noise"] = anneal(per_size_subset, e["runs_per_instance_formulation_sampler"],
+                                            bits_by_kind=bits_rep, new_models=False)
 
     # Engineering references, measured per size on the pilots: MILP lightest feasible design by
     # Gurobi and by CBC (cross-check), and the weight-needed descriptor for three formulations.
@@ -294,7 +306,7 @@ def components(cells, probe, cfg, scen, drift: dict | None = None, interleaved=N
     # probe's time limit (Q1/Q3 measured; Q2/Q4 hit the limit, so the limit is the cost).
     q = exs["9b"]["qubo_minimum"]
     per_kind = {k: q[name]["seconds"] for k, name in (("Q1", "Q1"), ("Q2", "Q2"), ("Q3", "Q3b"), ("Q4", "Q4"))}
-    per_kind_models = 3 * n_settings * ex["quantization_noise"]["replicate_draws"]  # 3 levels x settings x draws
+    per_kind_models = 3 * ex["quantization_noise"]["distinct_models_per_instance_formulation"]  # 3 levels x 21 models
     comp["encoded minima of perturbed 9-bar models (Gurobi BQP, time-limited)"] = (per_kind_models * sum(per_kind.values()), None)
     bqp_evidence = {f"{size}b {name}": {"seconds": v["seconds"], "certified": bool(v.get("certified"))}
                     for size in SIZES if f"{size}b" in exs for name, v in exs[f"{size}b"]["qubo_minimum"].items()}
@@ -314,6 +326,7 @@ def components(cells, probe, cfg, scen, drift: dict | None = None, interleaved=N
             "total_cpu_seconds": sum(v[0] for v in comp.values()), "total_runs": total_runs,
             "planned_19080": {"components": planned, "runs": sum(comp[k][1] for k in planned),
                               "cpu_seconds": sum(comp[k][0] for k in planned)},
+            "perturbed_9_bar_exact_solves": per_kind_models * len(per_kind),
             "drift_factor_applied": factor, "weight_factors_applied": wf, "encoded_models_by_size": models,
             "bqp_route_evidence": bqp_evidence, "bits_used": bits_rep, "scaling_fits": {f"{k[0]}b,{k[1]}": v for k, v in fits.items()}}
 

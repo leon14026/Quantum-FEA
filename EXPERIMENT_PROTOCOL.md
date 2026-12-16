@@ -101,7 +101,7 @@ Record timings, selected configuration and rationale before examining evaluation
 **Timing pilot (2026-12-16, pilots only; [budget report](docs/computational-budget.md)).**
 
 - **The 19,080 planned runs:** 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative).
-- **Everything the protocol requires:** 23.5 / 41.1 / 107.3 CPU-hours. That is about 7 hours of wall time on 8 cores in the expected case (24 conservative), or 26 hours on the 2-core timing machine (75 conservative).
+- **Everything the protocol requires:** 22.0 / 39.4 / 105.3 CPU-hours (revised after review: 252 rather than 324 perturbed exact solves, plus tie enumeration). That is about 7 hours of wall time on 8 cores in the expected case (24 conservative), or 25 hours on the 2-core timing machine (73 conservative).
 - **Fallback:** step 1 fits, so none is proposed. Simulated bifurcation is not needed.
 - **Still open:** the owner has not yet recorded a compute window, and step 1 fits any window of a few days on modest hardware.
 - **SQA runs single-threaded with Trotter 8,** set explicitly. OpenJij's default would use every core.
@@ -111,14 +111,26 @@ Record timings, selected configuration and rationale before examining evaluation
 1. Score raw samples against the original unperturbed engineering constraints. Report one-hot validity, unconditional feasibility and relative stiffness error |K/K* − 1| on valid designs. For feasible designs report mass gap (m − m_opt)/m_opt against a certified optimum. Count invalid samples as failures. Report near-optimal success per fixed-budget run using a threshold chosen in Phase 0.
    - **Proposed thresholds:** 1% primary; 0.5%, 2% and exact optimum secondary.
    - **Report per size.** Success rates are never pooled across sizes as a headline, because the same 1% admits 1–5 designs at 9 bars and over 18,000 at 44 bars.
-   - **Report the success-set size per instance.
+   - **Report the success-set size per instance.**
 2. For formulation fidelity, report feasibility and mass gaps of decoded exact QUBO minima, including ties. Attribute a failure to the formulation only when the encoded model itself (its actual weights, centre and slack bits) has a certified minimum, or decisive bounds, showing that minimum is infeasible or not the engineering optimum. Attribute it to the solver only when that certified minimum is the engineering optimum and the solver missed it. Otherwise mark the attribution unresolved. Report the weight needed beside these as a descriptor, not as the attribution.
-   - **Certify every model.** Every distinct unperturbed model's minimum is certified by the MIQP (Exact verification).
-   - **Per model,** report the minimum's mass gap and feasibility.
-   - **Per run,** report whether the lowest-energy read is that minimum, and whether a success came from the lowest-energy read or from an excited read.
-   - **Why this is needed.** On the pilots, Q1 and Q3 minima are 0.7–25% heavier than the optimum at every calibration weight, so their successes can only come from excited reads. For solver error, report energy above the same QUBO optimum. For total engineering performance, score returned designs against the engineering reference. Keep energy and mass in separate units. Report bounds where optimality is unproven.
+   - **Certify every model, with its ties.** Every distinct unperturbed model's minimum energy E* is certified by the MIQP (Exact verification). One optimizer does not exclude other designs with the same energy, so every tied design (within 1e-9) is enumerated with no-good cuts, and designs up to 1e-7 above E* are reported as near ties (`qfea.verify.encoded_minimizers`).
+   - **Ground class per model and threshold:** all minimizers succeed, no minimizer succeeds, mixed, or unresolved. Unresolved means the tie enumeration is incomplete, or a near tie would change the class.
+   - **Attribution follows the class.**
+     - To the formulation only if no certified minimizer succeeds and the tie set is complete.
+     - To the solver only if some certified minimizer succeeds and the run failed.
+     - Otherwise unresolved.
+   - **Per run, keep two energies apart.** The lowest energy the run observed can itself be an excited state. Report its gap to E*, and count a ground-state hit only within 1e-9 of E*. Report a success as coming from a ground-state read only if the run result's own energy is within 1e-9 of E* (`qfea.attribution.classify_run`).
+   - **Why this is needed.** On the pilots, the certified (and unique) Q1 and Q3 minima are within 1% of the optimum in 1 of 324 cells (Q3 with its centre at 0.75 of the band, 9-bar medium, λ = 10). Elsewhere, a 1% success for those formulations can only come from a read above the ground energy.
+   - **Other reporting.** For solver error, report energy above the same QUBO optimum. For total engineering performance, score returned designs against the engineering reference. Keep energy and mass in separate units. Report bounds where optimality is unproven.
 3. Compare random admissible size selections, single-bar local search, simulated annealing and simulated quantum annealing on paired instances. Record raw reads, seeds and runtime. Summarize across instances with uncertainty intervals, keeping repeated runs grouped by instance.
+   - **Unit of inference.** The 60 targets share 20 geometries, so the geometry is the unit (`qfea.stats`).
+   - **Intervals.** Resample the five geometry IDs within each size, carrying all three targets, both methods and every replicate of a geometry together.
+   - **Unresolved targets** get weight 0; resolved targets get weight 1.
+   - **P-values.** Each of the six primary p-values comes from an exact two-sided cluster sign-flip test before Holm.
 4. Sweep quantization, additive and relative perturbations separately after common coefficient scaling. Start with 0–5% noise and include clean controls. Lock the distributions, precision levels, perturbation replicates and sensitivity subset in advance. Re-solve small perturbed models exactly to isolate objective changes.
+   - **Quantization** after common scaling is deterministic, so one model per setting is sampled with 15 distinct seeds.
+   - **Noise** settings have independent draws (3 draws × 5 seeds).
+   - **Exact solves are cached by model key** (`qfea.perturb`): 252 distinct perturbed 9-bar models.
 5. Record logical variables, couplings and density. Repeat offline embedding with fixed graph versions, seeds and timeouts on Pegasus and Zephyr. Report success rates, physical qubits and mean and maximum chain lengths. Retain failed attempts. Simulations and graph estimates cannot establish device performance.
 
 ## Phase 0 exit criteria
