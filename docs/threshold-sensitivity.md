@@ -101,7 +101,12 @@ The chance that one uniformly random valid design succeeds at 1% is 10^-3.5 to 1
   - **Near tie.** Between 1e-9 and 1e-7 above E*, outside the tie convention but within solver round-off. Reported, and it makes the model's class unresolved if it would change the class.
 - **Result.** All 540 models certified, every tie enumeration complete, and every minimum unique. The nearest other design was at least 2.0e-6 above E*, with no near ties. The classification below is therefore settled for these pilots.
 - **Cost.** 2 MIQP solves per model, at most 0.41 s.
-- **Validity.** Since λ_one exceeds E*, no invalid one-hot state can tie, so each minimum is also the unrestricted minimum.
+- **Full binary model.** The MIQP searches valid one-hot designs only, so a minimum counts as the ground state of the full binary model only with a proof that every invalid state lies above it. Every invalid state costs at least λ_one, since all other terms are nonnegative.
+  - **Penalty bound.** λ_one − E* > 1e-7 is that proof.
+  - **When it fails.** `encoded_minimizers` can try a separate certificate: a Gurobi lower bound over the invalid states (`qfea.verify.invalid_state_bound`). If neither proves it, the ground-state diagnostics are unresolved, while ordinary feasible-read success is still scored.
+  - **On the pilots.** All 540 models satisfy the penalty bound, with no exceptions.
+  - **Tightest margin.** λ_one − E* = 0.525. The smallest λ_one/E* ratio is 1.5, the rule's κ. It is reached on 9-bar hard Q1 and Q3 at the middle, where the minimum is the heaviest design itself, so E* = U_ref.
+  - **Why it holds.** Under the λ_one rule the bound holds by construction (E* ≤ U_ref, so λ_one/E* ≥ κ). The check guards against a different λ_one.
 - **Scope.** These are exact properties of the encodings, not sampler results. Nothing here was used to choose g, a threshold or a calibration setting.
 
 ![Exact ground states across the calibration grid](figures/encoded_minima_pilot.png)

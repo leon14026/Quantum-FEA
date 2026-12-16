@@ -31,7 +31,11 @@ Evidence behind this note:
    - **Old route fails.** The unrestricted BQP route (`gurobi_minimum`) certified only 9-bar Q1 and Q3 within 120 s.
    - **New route works.** The MIQP over valid designs and integer slacks certifies every pilot model in under 0.25 s, and it agrees with enumeration on the 9-bar pilot. When λ_one exceeds the valid minimum, the valid minimum is the unrestricted one, which the λ_one rule guarantees.
    - **Ties.** One optimizer certifies the minimum energy, not the class of every minimizer. Each model's tied designs are therefore enumerated with no-good cuts (`qfea.verify.encoded_minimizers`), and designs up to 1e-7 above the minimum are reported as near ties. On the 540 pilot models every minimum is unique, the next design is at least 2.0e-6 above, and enumeration costs a second solve (at most 0.41 s per model).
-   - **Proposal.** Certify every distinct unperturbed model in the experiment, with its ties.
+   - **Full binary model.** The MIQP covers valid one-hot designs only, so ground-state claims also need proof that no invalid state is lower or tied.
+     - **Penalty bound.** λ_one − E* > 1e-7 is that proof.
+     - **Fallback.** Failing that, a separate Gurobi certificate over the invalid states can provide it. Otherwise the ground-state diagnostics are unresolved, and feasible-read success is unaffected.
+     - **Pilot check.** All 540 pilot models pass the bound: minimum margin 0.525, minimum λ_one/E* of 1.5, which is κ.
+   - **Proposal.** Certify every distinct unperturbed model in the experiment, with its ties and a full-model proof.
    - **Exception.** Quantized and noisy models lose the structure the MIQP needs. They stay with time-limited BQP at 9 bars and are reported as unresolved when not certified.
 2. **CBC fix and agreement rule.** CBC's default objective cutoff increment made it return the second-lightest design of the 44-bar easy pilot as "optimal". The Phase 0 checks had recorded the 2.1e-5 discrepancy, but the log said the two backends agreed. It is now fixed with a regression test. The proposal requires Gurobi and CBC to agree to 1e-12 relative on every engineering reference; any disagreement marks the instance unresolved until it is explained.
 3. **Pinned SQA threads and Trotter number.**

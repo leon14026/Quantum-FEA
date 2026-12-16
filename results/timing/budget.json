@@ -466,7 +466,7 @@
      "runs": null
     },
     "encoded minima (convex MIQP)": {
-     "cpu_seconds": 75.26777304402174,
+     "cpu_seconds": 80.99119189200596,
      "runs": null
     },
     "encoded minima of perturbed 9-bar models (Gurobi BQP, time-limited)": {
@@ -478,7 +478,7 @@
      "runs": 288
     }
    },
-   "total_cpu_seconds": 75598.61517360742,
+   "total_cpu_seconds": 75604.3385924554,
    "total_runs": 58008,
    "planned_19080": {
     "components": [
@@ -602,17 +602,17 @@
      "points": 8
     }
    },
-   "cpu_hours_with_overhead": 22.049596092302167,
+   "cpu_hours_with_overhead": 22.051265422799496,
    "parallel_efficiency": {
     "2": 0.8468358353342463,
     "4": 0.85,
     "8": 0.8
    },
    "wall_hours": {
-    "2 cores": 13.018813784373677,
-    "4 cores": 6.485175321265343,
-    "8 cores": 3.445249389422213,
-    "1 core": 22.049596092302167
+    "2 cores": 13.019799412536583,
+    "4 cores": 6.4856663008233815,
+    "8 cores": 3.445510222312421,
+    "1 core": 22.051265422799496
    },
    "memory_gb": {
     "1 workers": 0.12350082397460938,
@@ -678,7 +678,7 @@
      "runs": null
     },
     "encoded minima (convex MIQP)": {
-     "cpu_seconds": 132.58533723950453,
+     "cpu_seconds": 137.68430538700252,
      "runs": null
     },
     "encoded minima of perturbed 9-bar models (Gurobi BQP, time-limited)": {
@@ -690,7 +690,7 @@
      "runs": 288
     }
    },
-   "total_cpu_seconds": 113470.69248122582,
+   "total_cpu_seconds": 113475.7914493733,
    "total_runs": 58008,
    "planned_19080": {
     "components": [
@@ -814,17 +814,17 @@
      "points": 8
     }
    },
-   "cpu_hours_with_overhead": 39.39954600042563,
+   "cpu_hours_with_overhead": 39.40131647547685,
    "parallel_efficiency": {
     "2": 0.804494043567534,
     "4": 0.75,
     "8": 0.7
    },
    "wall_hours": {
-    "2 cores": 24.48715830493169,
-    "4 cores": 13.133182000141879,
-    "8 cores": 7.035633214361721,
-    "1 core": 39.39954600042563
+    "2 cores": 24.48825867047533,
+    "4 cores": 13.133772158492281,
+    "8 cores": 7.035949370620865,
+    "1 core": 39.40131647547685
    },
    "memory_gb": {
     "1 workers": 0.12350082397460938,
@@ -890,7 +890,7 @@
      "runs": null
     },
     "encoded minima (convex MIQP)": {
-     "cpu_seconds": 352.9084066790029,
+     "cpu_seconds": 346.00876676099097,
      "runs": null
     },
     "encoded minima of perturbed 9-bar models (Gurobi BQP, time-limited)": {
@@ -902,7 +902,7 @@
      "runs": 288
     }
    },
-   "total_cpu_seconds": 252640.22309239904,
+   "total_cpu_seconds": 252633.32345248104,
    "total_runs": 58008,
    "planned_19080": {
     "components": [
@@ -1026,17 +1026,17 @@
      "points": 8
     }
    },
-   "cpu_hours_with_overhead": 105.26675962183293,
+   "cpu_hours_with_overhead": 105.2638847718671,
    "parallel_efficiency": {
     "2": 0.7198104600341093,
     "4": 0.6,
     "8": 0.55
    },
    "wall_hours": {
-    "2 cores": 73.12116554741696,
-    "4 cores": 43.861149842430386,
-    "8 cores": 23.924263550416573,
-    "1 core": 105.26675962183293
+    "2 cores": 73.11916859813277,
+    "4 cores": 43.859951988277956,
+    "8 cores": 23.923610175424336,
+    "1 core": 105.2638847718671
    },
    "memory_gb": {
     "1 workers": 0.12350082397460938,
@@ -1047,7 +1047,7 @@
   }
  },
  "what_if_4000_sweeps_expected": {
-  "cpu_hours_with_overhead": 92.31403161506758,
+  "cpu_hours_with_overhead": 92.3158020901188,
   "planned_19080_cpu_hours": 30.993942050036985
  }
 }

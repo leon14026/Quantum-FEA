@@ -49,6 +49,11 @@ Check the triangle and seven-bar pilot before larger validation cases. Compare d
 - Alternatively, for the original nonnegative objective including constants, obtain an upper bound U_best from a valid assignment including its slack. If λ_one > U_best, every invalid assignment costs strictly more. Enumerate at most 4⁷ = 16,384 valid size assignments and minimize each slack analytically, preserving ties.
 - If the bound fails, use an unrestricted exact solve or report the valid-only result separately. Never claim an unrestricted optimum without a certificate. Recheck the bound after any coefficient changes or use an unrestricted solve.
 - **Valid-only minima at every size.** Enumeration stops at small cases and the unrestricted Gurobi BQP does not certify beyond 9 bars, so the valid-only minimum is solved as a convex MIQP instead: binary sizes with one-hot constraints and one integer per slack (`qfea.verify.encoded_minimum_miqp`). It certified every pilot model in under 0.3 s and matches enumeration on the 9-bar pilot. With λ_one = κ·U_ref and κ > 1, the bound above holds by construction (U_ref is the heaviest valid design's encoded objective), so this is also the unrestricted minimum. Quantized or noisy models lose the structure the MIQP needs and keep the unrestricted route.
+- **Ground-state claims need a full-model proof.** A valid-domain certificate alone never supports a ground-state claim.
+  - **Penalty bound.** `encoded_minimizers` records whether λ_one − E* > 1e-7 proves the result for the full binary model.
+  - **Separate certificate.** If the bound fails, a Gurobi lower bound over the invalid states can certify instead (`qfea.verify.invalid_state_bound`).
+  - **Otherwise unresolved.** Without either, ground-state diagnostics (ground class, ground-state hit, success source) are unresolved. Ordinary feasible-read success is still scored.
+  - **Pilot check.** All 540 pilot models pass the penalty bound, with minimum margin 0.525 and minimum λ_one/E* of 1.5.
 - **Engineering references** need both backends to certify and agree to 1e-12 relative mass. CBC runs with objective cutoff increment 0: with its default it returned the second-lightest design of the 44-bar easy pilot as optimal (fixed 2026-12-16, regression test in `tests/test_exact.py`).
 
 ## Geometry generation
@@ -101,7 +106,7 @@ Record timings, selected configuration and rationale before examining evaluation
 **Timing pilot (2026-12-16, pilots only; [budget report](docs/computational-budget.md)).**
 
 - **The 19,080 planned runs:** 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative).
-- **Everything the protocol requires:** 22.0 / 39.4 / 105.3 CPU-hours (revised after review: 252 rather than 324 perturbed exact solves, plus tie enumeration). That is about 7 hours of wall time on 8 cores in the expected case (24 conservative), or 25 hours on the 2-core timing machine (73 conservative).
+- **Everything the protocol requires:** 22.1 / 39.4 / 105.3 CPU-hours (revised after review: 252 rather than 324 perturbed exact solves, plus tie enumeration). That is about 7 hours of wall time on 8 cores in the expected case (24 conservative), or 25 hours on the 2-core timing machine (73 conservative).
 - **Fallback:** step 1 fits, so none is proposed. Simulated bifurcation is not needed.
 - **Still open:** the owner has not yet recorded a compute window, and step 1 fits any window of a few days on modest hardware.
 - **SQA runs single-threaded with Trotter 8,** set explicitly. OpenJij's default would use every core.
@@ -116,6 +121,7 @@ Record timings, selected configuration and rationale before examining evaluation
    - **Certify every model, with its ties.** Every distinct unperturbed model's minimum energy E* is certified by the MIQP (Exact verification). One optimizer does not exclude other designs with the same energy, so every tied design (within 1e-9) is enumerated with no-good cuts, and designs up to 1e-7 above E* are reported as near ties (`qfea.verify.encoded_minimizers`).
    - **Ground class per model and threshold:** all minimizers succeed, no minimizer succeeds, mixed, or unresolved. Unresolved means the tie enumeration is incomplete, or a near tie would change the class.
    - **Attribution follows the class.**
+     - Only with a full-model proof (above).
      - To the formulation only if no certified minimizer succeeds and the tie set is complete.
      - To the solver only if some certified minimizer succeeds and the run failed.
      - Otherwise unresolved.

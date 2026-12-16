@@ -7,6 +7,9 @@ Three independent ways to find a QUBO's exact minimum:
    Every term of the objective is nonnegative, and any invalid assignment pays at least
    lam_one for its one-hot penalty, so if lam_one > U_best (the best valid objective) no
    invalid assignment can beat it. The result is then a certified unrestricted optimum.
+   encoded_minimizers records this proof ("unrestricted", "domain") and, when the bound fails,
+   can try a separate certificate (invalid_state_bound); without a proof its ground-state
+   diagnostics are unresolved.
 3. gurobi_minimum / cbc_linearized_minimum: exact binary quadratic optimization.
 """
 
@@ -235,10 +238,63 @@ TIE_TOL = 1e-9  # absolute, the project's tie convention for QUBO energies
 NEAR_TIE_WINDOW = 1e-7  # above solver round-off; designs in (TIE_TOL, this] are reported, not tied
 
 
+def invalid_state_bound(inst: Instance, form: Formulation, time_limit: float | None = 60.0,
+                        threads: int | None = 1) -> dict:
+    """Certified lower bound on the energy of every INVALID one-hot assignment of the full binary
+    model, for use when the penalty bound (lam_one > E*) does not hold.
+
+    The BQM is minimized by Gurobi over all its binaries subject to "at least one one-hot group is
+    violated": per bar i with s_i = sum_k x_ik, binaries a_i (s_i = 0, via s_i <= n_i (1 - a_i))
+    and b_i (s_i >= 2, via s_i >= 2 b_i), a_i + b_i <= 1, and sum_i (a_i + b_i) >= 1. A valid
+    assignment cannot satisfy these, and every invalid one can, so the feasible set is exactly
+    the invalid states. Gurobi's ObjBound is a valid lower bound even if the time limit stops the
+    solve. Returns bound, the best invalid energy found and its sample, and the status.
+    """
+    import gurobipy as gp
+    from gurobipy import GRB
+
+    from .qubo import build_bqm, xvar
+
+    bqm = build_bqm(inst, form)
+    order, h, J, offset = bqm_arrays(bqm)
+    index = {v: n for n, v in enumerate(order)}
+    md = gp.Model("invalid_states")
+    md.Params.OutputFlag = 0
+    md.Params.MIPGap = 0.0
+    if threads is not None:
+        md.Params.Threads = threads
+    if time_limit:
+        md.Params.TimeLimit = time_limit
+    x = md.addVars(len(order), vtype=GRB.BINARY)
+    quad = gp.QuadExpr()
+    rows, cols = np.nonzero(J)
+    for a, b in zip(rows, cols):
+        quad.add(x[int(a)] * x[int(b)], float(J[a, b]))
+    md.setObjective(gp.quicksum(float(h[i]) * x[i] for i in range(len(order))) + quad + offset, GRB.MINIMIZE)
+    viol = []
+    for i, adm in enumerate(inst.admissible):
+        s_i = gp.quicksum(x[index[xvar(i, int(k))]] for k in adm)
+        a_i, b_i = md.addVar(vtype=GRB.BINARY), md.addVar(vtype=GRB.BINARY)
+        md.addConstr(s_i <= len(adm) * (1 - a_i))
+        md.addConstr(s_i >= 2 * b_i)
+        md.addConstr(a_i + b_i <= 1)
+        viol += [a_i, b_i]
+    md.addConstr(gp.quicksum(viol) >= 1)
+    md.optimize()
+    best = md.ObjVal if md.SolCount else None
+    sample = {v: int(round(x[n].X)) for n, v in enumerate(order)} if md.SolCount else None
+    bound = md.ObjBound if md.Status in (GRB.OPTIMAL, GRB.TIME_LIMIT, GRB.INTERRUPTED, GRB.SUBOPTIMAL) else None
+    if md.Status == GRB.OPTIMAL:
+        bound = max(bound, best) if best is not None else bound
+    return {"status": "Optimal" if md.Status == GRB.OPTIMAL else str(md.Status), "bound": bound,
+            "best_invalid_energy": (float(bqm.energy(sample)) if sample else None), "sample": sample}
+
+
 def encoded_minimizers(inst: Instance, form: Formulation, m_opt: float | None = None,
                        thresholds=(0.005, 0.01, 0.02), tie_tol: float = TIE_TOL,
                        near_tie_window: float = NEAR_TIE_WINDOW, max_designs: int = 64,
-                       time_limit: float | None = None, threads: int | None = 1) -> dict:
+                       time_limit: float | None = None, threads: int | None = 1,
+                       unrestricted_certificate: float | None = None) -> dict:
     """Every design whose encoded energy ties with the certified minimum, by repeated MIQP solves
     with no-good cuts, plus any near ties.
 
@@ -251,18 +307,43 @@ def encoded_minimizers(inst: Instance, form: Formulation, m_opt: float | None = 
     Each design is re-evaluated with direct_objective; classification depends on the design only.
 
     Returns the minimizers and near ties with their feasibility and mass gap, "complete", and the
-    per-threshold flags "any_success" and "all_success" over the minimizers. A threshold's
-    "attribution" is "resolved" when the enumeration is complete and no near tie changes the
-    answer, "unresolved" otherwise. Invalid one-hot states cannot tie when lam_one exceeds E*
-    ("unrestricted").
+    per-threshold flags "any_success" and "all_success" over the minimizers.
+
+    Domain. The MIQP searches valid one-hot designs only. The minimizers are the ground states of
+    the FULL binary model only if every invalid state lies more than near_tie_window above E*:
+      - penalty bound: every invalid state costs at least lam_one (all other terms are
+        nonnegative), so lam_one - E* > near_tie_window proves it;
+      - otherwise, if unrestricted_certificate is a time limit, invalid_state_bound tries a
+        separate certificate (Gurobi lower bound over the invalid states);
+      - otherwise, or if neither proves it, the result covers valid designs only.
+    "unrestricted" is True only with such a proof, and "domain" records which. A threshold's
+    "attribution" is "resolved" only when the domain is the full model, the enumeration is
+    complete, and no near tie changes the answer; otherwise "unresolved".
     """
     first = encoded_minimum_miqp(inst, form, time_limit=time_limit, threads=threads)
     out = {"energy": first.get("objective"), "certified": bool(first["certified"]), "minimizers": [],
-           "near_ties": [], "complete": False, "next_gap": None, "solves": 1, "unrestricted": first.get("unrestricted", False)}
+           "near_ties": [], "complete": False, "next_gap": None, "solves": 1, "unrestricted": False,
+           "domain": {"scope": "valid one-hot designs only", "method": None}}
     if not first["certified"] or first.get("objective") is None:
         out["attribution"] = {str(t): "unresolved" for t in thresholds}
         return out
     e_star = first["objective"]
+    margin = form.lam_one - e_star
+    if margin > near_tie_window:
+        out["domain"] = {"scope": "full binary model", "method": "penalty bound", "lam_one": form.lam_one, "margin": margin}
+        out["unrestricted"] = True
+    elif unrestricted_certificate is not None:
+        c = invalid_state_bound(inst, form, time_limit=unrestricted_certificate, threads=threads)
+        info = {"lam_one": form.lam_one, "margin": margin, "certificate": {k: v for k, v in c.items() if k != "sample"}}
+        if c["bound"] is not None and c["bound"] > e_star + near_tie_window:
+            out["domain"] = {"scope": "full binary model", "method": "invalid-state certificate", **info}
+            out["unrestricted"] = True
+        elif c["best_invalid_energy"] is not None and c["best_invalid_energy"] < e_star - tie_tol:
+            out["domain"] = {"scope": "refuted: an invalid state is lower", "method": "invalid-state certificate", **info}
+        else:
+            out["domain"] = {"scope": "valid one-hot designs only", "method": "invalid-state certificate (inconclusive)", **info}
+    else:
+        out["domain"] = {"scope": "valid one-hot designs only", "method": "penalty bound failed", "lam_one": form.lam_one, "margin": margin}
 
     def describe(r):
         d = tuple(r["design"])
@@ -303,6 +384,6 @@ def encoded_minimizers(inst: Instance, form: Formulation, m_opt: float | None = 
             k = str(t)
             ties = {m["success"][k] for m in out["minimizers"]}
             near = {m["success"][k] for m in out["near_ties"]}
-            att[k] = "resolved" if out["complete"] and not (near - ties) else "unresolved"
+            att[k] = "resolved" if out["unrestricted"] and out["complete"] and not (near - ties) else "unresolved"
         out["attribution"] = att
     return out

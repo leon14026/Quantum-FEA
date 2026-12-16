@@ -21,7 +21,7 @@ Labels used throughout:
 | | Optimistic | Expected | Conservative |
 | --- | --- | --- | --- |
 | The 19,080 planned runs (core annealers, controls, showcase) | 4.4 CPU-h | 8.2 CPU-h | 24.9 CPU-h |
-| Everything the protocol requires (58,008 sampled runs, references, embeddings) | 22.0 CPU-h | 39.4 CPU-h | 105.3 CPU-h |
+| Everything the protocol requires (58,008 sampled runs, references, embeddings) | 22.1 CPU-h | 39.4 CPU-h | 105.3 CPU-h |
 | Wall time on this machine (2 workers) | 13 h | 25 h | 73 h |
 | Wall time, 4 cores | 6.5 h | 13 h | 44 h |
 | Wall time, 8 cores | 3.4 h | 7 h | 24 h |
@@ -34,6 +34,9 @@ Labels used throughout:
 - **Fewer perturbed exact solves.** Quantization is deterministic, so its three draws were one model, and the 9-bar perturbed exact solves fall from 324 to 252.
 - **Tie enumeration.** Encoded minima now include a search for ties, about twice the cost of a single solve.
 - **Net effect.** The totals fell by about 1.5–2 CPU-h (previously 23.5 / 41.1 / 107.3). Sampled runs are unchanged.
+- **Full-model proof (follow-up review).** Ground-state claims need proof that no invalid state is lower than the valid minimum. Under the λ_one rule the penalty bound gives this by construction, and all 540 pilot models pass it, so it costs nothing extra.
+  - **Fallback.** The separate Gurobi certificate over invalid states runs only when the bound fails. It is a generic binary QP like the BQP route, so it may not certify beyond 9 bars.
+  - **Timing.** Re-measuring the pilot MIQP times for this check moved the optimistic total from 22.0496 to 22.0513 CPU-h, timing noise across a rounding edge. It is now shown as 22.1, up from 22.0.
 
 ## Machine and method
 
@@ -199,10 +202,10 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 | Schedule check (4,000 sweeps) | 960 | 1.1 | 1.9 | 5.8 |
 | Quantization and noise | 12,960 | 3.7 | 6.8 | 20.6 |
 | Engineering references (MILP, CBC cross-check, weight needed) | | 0.09 | 0.11 | 0.13 |
-| Encoded minima, convex MIQP with tie enumeration (1,494 models) | | 0.02 | 0.05 | 0.15 |
+| Encoded minima, convex MIQP with tie enumeration (1,494 models) | | 0.02 | 0.05 | 0.14 |
 | Encoded minima of perturbed 9-bar models (252 BQP solves, time-limited) | | 5.1 | 6.1 | 7.3 |
 | Embedding | 288 heuristic | 0.60 | 3.4 | 7.2 |
-| **Total** | 58,008 sampled | **22.0** | **39.4** | **105.3** |
+| **Total** | 58,008 sampled | **22.1** | **39.4** | **105.3** |
 
 ![CPU hours by component](figures/budget_by_component.png)
 

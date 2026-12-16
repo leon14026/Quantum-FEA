@@ -238,7 +238,7 @@
    },
    {
     "name": "encoded-minimum mass gap and feasibility",
-    "definition": "per distinct model: every design tying with the certified minimum (within 1e-9) is enumerated by repeated MIQP solves with no-good cuts until the next design is more than 1e-7 above E*; designs between are near ties. Ground class per threshold: all minimizers succeed / no minimizer succeeds / mixed / unresolved (incomplete enumeration, or a near tie that would change the class) (qfea.verify.encoded_minimizers, qfea.attribution.model_ground_class)"
+    "definition": "per distinct model: every design tying with the certified minimum (within 1e-9) is enumerated by repeated MIQP solves with no-good cuts until the next design is more than 1e-7 above E*; designs between are near ties. Ground class per threshold: all minimizers succeed / no minimizer succeeds / mixed / unresolved (incomplete enumeration, or a near tie that would change the class) (qfea.verify.encoded_minimizers, qfea.attribution.model_ground_class). Ground-state claims also need a full-binary-model proof: the penalty bound lam_one - E* > 1e-7 (every invalid state costs at least lam_one), or else a separate certificate (Gurobi lower bound over invalid states, qfea.verify.invalid_state_bound); without one the ground class, ground-state hit and success source are unresolved, while feasible-read success is still scored. All 540 pilot models pass the penalty bound (minimum margin 0.525, minimum lam_one/E* = 1.5)"
    },
    {
     "name": "ground-state hit rate",
@@ -283,7 +283,7 @@
   "infeasible_reads": "count as failures; included in every denominator",
   "invalid_one_hot_reads": "count as failures; no repair in any primary analysis",
   "unresolved_engineering_optimum": "Gurobi and CBC (objective cutoff increment 0) must both certify and agree to 1e-12 relative mass; otherwise mark the instance unresolved, exclude it from success metrics and report it. Time limit 1 h per backend",
-  "unresolved_encoded_minimum": "unperturbed models: certified by convex MIQP with tie enumeration (expected always to resolve); perturbed models only at 9 bars by Gurobi BQP with a time limit, solved once per distinct model. Attribution needs the model's ground class: formulation-limited only if no certified minimizer succeeds and the tie set is complete; solver-attributable only if some certified minimizer succeeds and the run failed; otherwise unresolved (EXPERIMENT_PROTOCOL.md Evaluation item 2), never imputed",
+  "unresolved_encoded_minimum": "unperturbed models: certified by convex MIQP with tie enumeration (expected always to resolve); perturbed models only at 9 bars by Gurobi BQP with a time limit, solved once per distinct model. Attribution needs the model's ground class: formulation-limited only if no certified minimizer succeeds and the tie set is complete; solver-attributable only if some certified minimizer succeeds and the run failed; otherwise unresolved (EXPERIMENT_PROTOCOL.md Evaluation item 2), never imputed. A minimum certified on valid one-hot designs only (no full-model proof) leaves every ground-state diagnostic unresolved",
   "mass_ties": "relative 1e-9",
   "infeasible_encoded_minimum": "a certified minimum that is infeasible is reported as an encoding property of that model; runs on it are still scored by the run-result rule"
  },

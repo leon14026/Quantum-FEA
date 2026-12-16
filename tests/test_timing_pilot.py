@@ -142,6 +142,13 @@ def test_encoded_minima_pilot_results_match_the_reported_findings():
     models = [m for r in d["instances"].values() for m in r["models"].values()]
     assert len(models) == 12 * 5 * 9
     assert all(m["certified"] and m["unrestricted"] for m in models)
+    # Follow-up review: every pilot minimum is proved for the FULL binary model by the penalty
+    # bound (lam_one - E* > 1e-7), checked from the stored numbers, with no exceptions.
+    assert all(m["domain"]["scope"] == "full binary model" and m["domain"]["method"] == "penalty bound" for m in models)
+    assert all(m["lam_one"] - m["energy"] > 1e-7 for m in models)
+    chk = d["unrestricted_check"]
+    assert chk["models"] == 540 and chk["proved_by_penalty_bound"] == 540 and chk["exceptions"] == []
+    assert chk["min_ratio_lam_one_over_energy"] >= 1.5 - 1e-12  # kappa = 1.5 and E* <= U_ref
     above = below = opt_above = infeasible_below = 0
     for r in d["instances"].values():
         for lam in d["lam_grid"]:

@@ -84,7 +84,7 @@ def main():
                     d = first["design"]
                     rec["models"][f"{name},lam={lam:g}"] = {
                         "kind": name, "lam_target": lam, "bits": form.bits, "lam_one": form.lam_one,
-                        "certified": g["certified"], "unrestricted": g["unrestricted"],
+                        "certified": g["certified"], "unrestricted": g["unrestricted"], "domain": g["domain"],
                         "energy": g["energy"], "complete": g["complete"], "next_gap": g["next_gap"],
                         "n_minimizers": g["n_minimizers"], "minimizers": g["minimizers"], "near_ties": g["near_ties"],
                         "solves": g["solves"],
@@ -98,6 +98,17 @@ def main():
                         "seconds": secs}
             out["instances"][f"{size}b-{level}"] = rec
             print(f"{size}b {level}: weight needed {rec['weight_needed']}", flush=True)
+    # Full-model check (follow-up review): the MIQP covers valid one-hot designs; ground-state
+    # claims need every invalid state above E* + NEAR_TIE_WINDOW. Record every exception.
+    recs = [(n, k, m) for n, r in out["instances"].items() for k, m in r["models"].items()]
+    exc = [f"{n} {k}" for n, k, m in recs if not (m["unrestricted"] and m["domain"]["method"] == "penalty bound")]
+    out["unrestricted_check"] = {
+        "condition": "lam_one - E* > NEAR_TIE_WINDOW (1e-7): every invalid one-hot state costs at least lam_one",
+        "models": len(recs), "proved_by_penalty_bound": len(recs) - len(exc), "exceptions": exc,
+        "min_margin": min(m["lam_one"] - m["energy"] for _, _, m in recs),
+        "min_ratio_lam_one_over_energy": min(m["lam_one"] / m["energy"] for _, _, m in recs),
+    }
+    print("unrestricted check:", {k: v for k, v in out["unrestricted_check"].items() if k != "condition"})
     OUT.write_text(json.dumps(out, indent=1, default=float) + "\n")
     print("wrote", OUT)
 

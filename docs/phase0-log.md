@@ -200,7 +200,7 @@ Exploratory, pilot geometries only. No evaluation geometry was run, no evaluatio
 
 **Findings**
 
-1. **Runtime.** The 19,080 planned runs need 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative). Everything the protocol requires needs 23.5 / 41.1 / 107.3 CPU-hours (22.0 / 39.4 / 105.3 after the review revision below). No fallback is needed. Sampling takes 92–99% of each run, and SQA costs 6.4–8.3 times SA.
+1. **Runtime.** The 19,080 planned runs need 4.4 / 8.2 / 24.9 CPU-hours (optimistic / expected / conservative). Everything the protocol requires needs 23.5 / 41.1 / 107.3 CPU-hours (22.1 / 39.4 / 105.3 after the review revisions below). No fallback is needed. Sampling takes 92–99% of each run, and SQA costs 6.4–8.3 times SA.
 2. **OpenJij used every core by default.** SQA is now pinned to 1 thread and Trotter 8. Samples are unchanged.
 3. **CBC returned a suboptimal reference.** On the 44-bar easy pilot, CBC reported a design 0.021% heavier than the optimum as optimal (gap 6e-14). Its default objective cutoff increment pruned the true optimum. Fixed with `increment 0` in both CBC call sites, and a regression test checks CBC against Gurobi on all 12 pilot instances. The discrepancy was already in `results/phase0/checks.json` and was missed; that file is regenerated. Targets and weights needed came from Gurobi and are unaffected.
 4. **Encoded minima are now cheap to certify.** The unrestricted BQP route certified only 9-bar Q1 and Q3 in 120 s. The MIQP certifies every pilot model in under 0.3 s and agrees with enumeration.
@@ -237,7 +237,30 @@ The review asked for three corrections before freezing. Pilots and synthetic dat
    - **Quantization is deterministic,** so its three "draws" were one model. Each quantization setting is now one model with 15 sampling seeds.
    - **Noise settings** keep 3 independent draws × 5 seeds.
    - **Exact solves are cached by model key** (`qfea/perturb.py`). The 9-bar exact solves fall from 324 to 252; sampled runs stay at 12,960.
-   - **Budget.** Totals are now 22.0 / 39.4 / 105.3 CPU-hours.
+   - **Budget.** Totals are now 22.1 / 39.4 / 105.3 CPU-hours.
+
+## Follow-up review of PR #3: full-model ground states (2026-12-16)
+
+**Gap found.** `encoded_minimum_miqp` certifies the valid one-hot domain only. `encoded_minimizers` could still mark attribution resolved, and `classify_run` and `model_ground_class` did not check the domain. In the reviewer's example (valid minimum 1, unsampled invalid minimum 0.9) a run that sampled only the valid state would have been labelled a ground-state hit.
+
+**Fixed:**
+- **Domain recorded.** `encoded_minimizers` now records the domain of its proof. It covers the full binary model only if λ_one − E* > 1e-7, the penalty bound, since every invalid state costs at least λ_one. Failing that, a separate Gurobi certificate over the invalid states can provide it (`invalid_state_bound`, optional).
+- **Attribution.** It is resolved only with a full-model proof.
+- **`model_ground_class`.** Returns unresolved without one.
+- **`classify_run`.** Reports the ground-state diagnostics as unresolved without that proof, but still scores feasible-read success. A sampled invalid read below a valid-only minimum is flagged rather than raised.
+
+**Regression tests** (`tests/test_attribution.py`) cover:
+- certified = True with unrestricted = False, including a run that sampled no invalid state;
+- an invalid read below the valid minimum;
+- a separate certificate proving the full domain when the penalty bound fails;
+- a certificate refuting it;
+- an inconclusive certificate;
+- the penalty-bound premise checked by brute force on the built triangle models.
+
+**Pilot check.** All 540 pilot models pass the penalty bound, with no exceptions.
+- **Margins.** The minimum margin is 0.525. The minimum λ_one/E* is 1.5, which is κ, on 9-bar hard Q1 and Q3, where the minimum is the heaviest design itself.
+- **Earlier results stand.** No previously reported pilot result changes.
+- **Rounding.** The optimistic budget total now rounds to 22.1 CPU-hours (from 22.0) after the pilot MIQP times were re-measured.
 
 ## Decisions still needed from the owner
 
