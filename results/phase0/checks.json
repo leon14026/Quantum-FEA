@@ -1,0 +1,3327 @@
+{
+  "generated_utc": "2026-12-16T14:09:31+00:00",
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+    "packages": {
+      "numpy": "2.5.3",
+      "dimod": "0.12.24",
+      "dwave-samplers": "1.9.0",
+      "openjij": "0.13.0",
+      "pulp": "4.3.1",
+      "gurobipy": "14.0.0"
+    }
+  },
+  "engineering_inputs": {
+    "bone_modulus_MPa": 344.0,
+    "reference_area_mm2": 100.0,
+    "K_target_N_per_mm": 3440.0,
+    "design_strain": 0.003,
+    "design_load_N": 103.2,
+    "allowable_strut_strain": 0.004606060606060607,
+    "tolerance": 0.1,
+    "diameters_mm": [
+      0.4,
+      0.5,
+      0.6,
+      0.8
+    ]
+  },
+  "triangle": {
+    "mechanics": {
+      "determinacy": {
+        "bars": 3,
+        "reactions": 3,
+        "joints": 3,
+        "count_ok": true,
+        "rank": 6,
+        "full_rank": true,
+        "condition_number": 4.070203243073538
+      },
+      "equilibrium_residual": 0.0,
+      "bar_forces": [
+        0.5,
+        -0.707107,
+        -0.707107
+      ],
+      "fea_agreement_worst": {
+        "deflection_rel": 4.440892098500626e-16,
+        "bar_force_abs": 3.3306690738754696e-16,
+        "reaction_abs": 3.3306690738754696e-16
+      }
+    },
+    "references": {
+      "designs": 27,
+      "feasible": 5,
+      "feasible_fraction": 0.185185,
+      "lightest_feasible": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "lightest_mass": 9.65685424949238,
+      "closest": [
+        [
+          2,
+          0,
+          2
+        ],
+        [
+          2,
+          2,
+          0
+        ]
+      ],
+      "closest_stiffness_error": 0.008805255205636908,
+      "milp": {
+        "cbc": {
+          "status": "GapLimit",
+          "certified": true,
+          "objective": 9.65685424949238,
+          "bound": 9.656854249492,
+          "gap": 3.9364823555417745e-14,
+          "design": [
+            1,
+            1,
+            1
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 9.65685424949238,
+          "bound": 9.65685424949238,
+          "gap": 0.0,
+          "design": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "formulations": [
+      {
+        "formulation": "Q1",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": null,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 2.7284841053187847e-12,
+        "certified_valid_minimum": 0.8592462403172056,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.8592462403173613,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.8592462403171339,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q2",
+        "lam_one": 10,
+        "lam_target": 25,
+        "bits": 4,
+        "centre": null,
+        "variables": 17,
+        "couplings": 120,
+        "density": 0.8823529411764706,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.5017147432499209,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.50171474324992,
+        "gurobi_design": [
+          1,
+          1,
+          1
+        ],
+        "brute_force_energy": 0.5017147432499058,
+        "brute_force_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "formulation": "Q3a",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": 1.0,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 2.7284841053187847e-12,
+        "certified_valid_minimum": 0.8592462403172056,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.8592462403173613,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.8592462403171339,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q3b",
+        "lam_one": 10,
+        "lam_target": 1000,
+        "bits": null,
+        "centre": 1.0101010101010102,
+        "variables": 9,
+        "couplings": 36,
+        "density": 1.0,
+        "energy_check_max_abs": 3.637978807091713e-12,
+        "certified_valid_minimum": 0.781812474000446,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ],
+        "minimum_feasible": [
+          true,
+          true
+        ],
+        "gurobi_energy": 0.7818124740006169,
+        "gurobi_design": [
+          2,
+          0,
+          2
+        ],
+        "brute_force_energy": 0.7818124740006169,
+        "brute_force_designs": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "formulation": "Q4",
+        "lam_one": 10,
+        "lam_target": 50,
+        "bits": 4,
+        "centre": null,
+        "variables": 13,
+        "couplings": 78,
+        "density": 1.0,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.5017147432499209,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.50171474324992,
+        "gurobi_design": [
+          1,
+          1,
+          1
+        ],
+        "brute_force_energy": 0.50171474324992,
+        "brute_force_designs": [
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "lattice_cases": {
+    "eval_09b_s00000": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 12.203652000776513,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.3322676295501878e-15,
+        "bar_force_abs": 1.9184653865522705e-13,
+        "reaction_abs": 1.7763568394002505e-13
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 12.20365200075214,
+        "min_angle_deg": 29.752662391198886,
+        "min_force_share": 0.088127475116627,
+        "size_choices": 30,
+        "length_range_mm": [
+          4.792057685265258,
+          10.378689265570612
+        ],
+        "min_L_over_d": 5.990072106581572,
+        "log10_valid_designs": 4.566602457407099,
+        "K_range_N_per_mm": [
+          1982.064862163039,
+          5204.106224759699
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_09b_s00001": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 11.131864085720684,
+      "fea_agreement_worst": {
+        "deflection_rel": 6.661338147750939e-16,
+        "bar_force_abs": 6.394884621840902e-14,
+        "reaction_abs": 8.526512829121202e-14
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 11.13186408572088,
+        "min_angle_deg": 40.919764117445546,
+        "min_force_share": 0.15086195777020672,
+        "size_choices": 30,
+        "length_range_mm": [
+          4.923661785562186,
+          7.692307692307692
+        ],
+        "min_L_over_d": 6.154577231952732,
+        "log10_valid_designs": 4.566602457407099,
+        "K_range_N_per_mm": [
+          2825.956152211321,
+          7280.438618574568
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_09b_s00002": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 12.614738712920479,
+      "fea_agreement_worst": {
+        "deflection_rel": 3.1086244689504383e-15,
+        "bar_force_abs": 3.339550858072471e-13,
+        "reaction_abs": 2.6290081223123707e-13
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 12.614738712897799,
+        "min_angle_deg": 24.664189510314905,
+        "min_force_share": 0.17177140182684578,
+        "size_choices": 26,
+        "length_range_mm": [
+          5.139176568927819,
+          11.003894402421102
+        ],
+        "min_L_over_d": 6.423970711159773,
+        "log10_valid_designs": 4.0668475109739,
+        "K_range_N_per_mm": [
+          1777.5030942246806,
+          4159.194135679028
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_09b_s00003": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 12.40991808696995,
+      "fea_agreement_worst": {
+        "deflection_rel": 2.886579864025407e-15,
+        "bar_force_abs": 2.4158453015843406e-13,
+        "reaction_abs": 2.5579538487363607e-13
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 12.40991808696037,
+        "min_angle_deg": 24.566297062317975,
+        "min_force_share": 0.14416965687069783,
+        "size_choices": 28,
+        "length_range_mm": [
+          5.0226527172097235,
+          11.217324590151339
+        ],
+        "min_L_over_d": 6.278315896512154,
+        "log10_valid_designs": 4.3167249841904995,
+        "K_range_N_per_mm": [
+          1660.573176878611,
+          4577.705440874233
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_09b_s00004": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 11.252915243968294,
+      "fea_agreement_worst": {
+        "deflection_rel": 8.881784197001252e-16,
+        "bar_force_abs": 1.4921397450962104e-13,
+        "reaction_abs": 1.2079226507921703e-13
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 11.252915243961972,
+        "min_angle_deg": 43.30414434593797,
+        "min_force_share": 0.11620579445715873,
+        "size_choices": 30,
+        "length_range_mm": [
+          5.129278941995836,
+          7.692307692307692
+        ],
+        "min_L_over_d": 6.411598677494795,
+        "log10_valid_designs": 4.566602457407099,
+        "K_range_N_per_mm": [
+          2441.9381826728018,
+          6099.518101490394
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_14b_s00000": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 21.72072370751715,
+      "fea_agreement_worst": {
+        "deflection_rel": 2.886579864025407e-15,
+        "bar_force_abs": 4.334310688136611e-13,
+        "reaction_abs": 4.192202140984591e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 21.720723707302653,
+        "min_angle_deg": 39.737555440747215,
+        "min_force_share": 0.0507650474863409,
+        "size_choices": 52,
+        "length_range_mm": [
+          3.8379406910822067,
+          6.494829658091336
+        ],
+        "min_L_over_d": 4.797425863852758,
+        "log10_valid_designs": 7.929084932158275,
+        "K_range_N_per_mm": [
+          4490.334989153758,
+          14111.3333227089
+        ],
+        "reference_target_in_range": false
+      }
+    },
+    "eval_14b_s00001": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 22.199427526475233,
+      "fea_agreement_worst": {
+        "deflection_rel": 3.1086244689504383e-15,
+        "bar_force_abs": 3.694822225952521e-13,
+        "reaction_abs": 4.263256414560601e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 22.199427526665335,
+        "min_angle_deg": 34.74094034386578,
+        "min_force_share": 0.04267804887670136,
+        "size_choices": 52,
+        "length_range_mm": [
+          3.9839100369988873,
+          6.8041177614111925
+        ],
+        "min_L_over_d": 4.979887546248609,
+        "log10_valid_designs": 7.929084932158275,
+        "K_range_N_per_mm": [
+          2976.039369776699,
+          9350.504195399035
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_14b_s00003": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 22.166130011651763,
+      "fea_agreement_worst": {
+        "deflection_rel": 2.4424906541753444e-15,
+        "bar_force_abs": 2.8421709430404007e-13,
+        "reaction_abs": 2.1316282072803006e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 22.166130011849056,
+        "min_angle_deg": 29.51537364146743,
+        "min_force_share": 0.04917142322741366,
+        "size_choices": 51,
+        "length_range_mm": [
+          3.735890572189081,
+          7.797792084712475
+        ],
+        "min_L_over_d": 4.669863215236351,
+        "log10_valid_designs": 7.804146195549975,
+        "K_range_N_per_mm": [
+          2092.7545052364576,
+          6485.6817391543245
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_14b_s00006": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 21.8127192482272,
+      "fea_agreement_worst": {
+        "deflection_rel": 3.1086244689504383e-15,
+        "bar_force_abs": 4.121147867408581e-13,
+        "reaction_abs": 3.410605131648481e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 21.812719248379285,
+        "min_angle_deg": 31.789417151323462,
+        "min_force_share": 0.07861380761106851,
+        "size_choices": 52,
+        "length_range_mm": [
+          4.048382195548665,
+          7.435568517953304
+        ],
+        "min_L_over_d": 5.060477744435832,
+        "log10_valid_designs": 7.929084932158275,
+        "K_range_N_per_mm": [
+          1627.008023683257,
+          5251.916345605711
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_14b_s00007": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 22.219915192138302,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.4432899320127035e-15,
+        "bar_force_abs": 3.268496584496461e-13,
+        "reaction_abs": 3.410605131648481e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 22.219915192405473,
+        "min_angle_deg": 33.174919339900505,
+        "min_force_share": 0.06284579503914751,
+        "size_choices": 53,
+        "length_range_mm": [
+          3.98739425011462,
+          7.55262045062054
+        ],
+        "min_L_over_d": 4.9842428126432745,
+        "log10_valid_designs": 8.054023668766574,
+        "K_range_N_per_mm": [
+          2461.6974674885423,
+          8115.14639367813
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_27b_s00006": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 42.5937184444722,
+      "fea_agreement_worst": {
+        "deflection_rel": 3.11972669919669e-14,
+        "bar_force_abs": 3.765876499528531e-12,
+        "reaction_abs": 3.552713678800501e-12
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 42.59371844432789,
+        "min_angle_deg": 31.6684683594186,
+        "min_force_share": 0.0226847862882985,
+        "size_choices": 107,
+        "length_range_mm": [
+          2.693572378778392,
+          5.444504687910424
+        ],
+        "min_L_over_d": 3.3669654734729897,
+        "log10_valid_designs": 16.130681029246684,
+        "K_range_N_per_mm": [
+          2352.4726246021396,
+          8814.29182912582
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_27b_s00007": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 34.45850805126148,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.1546319456101628e-14,
+        "bar_force_abs": 2.27018404075352e-12,
+        "reaction_abs": 2.078337502098293e-12
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 34.458508051336445,
+        "min_angle_deg": 27.964255839824187,
+        "min_force_share": 0.042136789632118685,
+        "size_choices": 104,
+        "length_range_mm": [
+          2.7338075397376196,
+          5.256707251017898
+        ],
+        "min_L_over_d": 3.4172594246720243,
+        "log10_valid_designs": 15.755864819421785,
+        "K_range_N_per_mm": [
+          1265.2123041185707,
+          4214.67818527285
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_27b_s00009": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 34.97692435519526,
+      "fea_agreement_worst": {
+        "deflection_rel": 4.218847493575595e-15,
+        "bar_force_abs": 5.151434834260726e-13,
+        "reaction_abs": 4.760636329592671e-13
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 34.976924355449604,
+        "min_angle_deg": 33.12645110587597,
+        "min_force_share": 0.043208805182465664,
+        "size_choices": 107,
+        "length_range_mm": [
+          2.7841499203689652,
+          5.06610897966417
+        ],
+        "min_L_over_d": 3.4801874004612063,
+        "log10_valid_designs": 16.130681029246684,
+        "K_range_N_per_mm": [
+          1971.6917441583403,
+          7357.595909709596
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_27b_s00011": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 42.15922217023173,
+      "fea_agreement_worst": {
+        "deflection_rel": 2.3314683517128287e-14,
+        "bar_force_abs": 2.8421709430404007e-12,
+        "reaction_abs": 2.8634872251132037e-12
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 42.159222170449276,
+        "min_angle_deg": 28.034492899981284,
+        "min_force_share": 0.04375103850332214,
+        "size_choices": 105,
+        "length_range_mm": [
+          2.6802031645803104,
+          5.184897578322335
+        ],
+        "min_L_over_d": 3.3502539557253876,
+        "log10_valid_designs": 15.880803556030084,
+        "K_range_N_per_mm": [
+          1490.75859947145,
+          5098.779208276144
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_27b_s00012": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 42.764606254279705,
+      "fea_agreement_worst": {
+        "deflection_rel": 3.552713678800501e-15,
+        "bar_force_abs": 9.9298347322474e-13,
+        "reaction_abs": 1.1084466677857563e-12
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 42.76460625425577,
+        "min_angle_deg": 32.78944529952595,
+        "min_force_share": 0.05058293248022045,
+        "size_choices": 106,
+        "length_range_mm": [
+          2.497736098759746,
+          5.404449892080212
+        ],
+        "min_L_over_d": 3.122170123449682,
+        "log10_valid_designs": 16.005742292638384,
+        "K_range_N_per_mm": [
+          1874.81988595299,
+          6707.142800566601
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_44b_s00000": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 46.237469873717195,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.2656542480726785e-14,
+        "bar_force_abs": 1.7053025658242404e-12,
+        "reaction_abs": 1.5276668818842154e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 46.23746987411636,
+        "min_angle_deg": 30.217781473263464,
+        "min_force_share": 0.020397445725127663,
+        "size_choices": 172,
+        "length_range_mm": [
+          2.0522879490725496,
+          4.167350070343989
+        ],
+        "min_L_over_d": 2.5653599363406867,
+        "log10_valid_designs": 25.990884671997147,
+        "K_range_N_per_mm": [
+          1402.5990660391928,
+          4945.020891111732
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_44b_s00001": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 64.24546709084618,
+      "fea_agreement_worst": {
+        "deflection_rel": 6.5503158452884236e-15,
+        "bar_force_abs": 2.0605739337042905e-12,
+        "reaction_abs": 1.9682033780554775e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 64.24546709235152,
+        "min_angle_deg": 27.479697114286598,
+        "min_force_share": 0.043026087926193765,
+        "size_choices": 174,
+        "length_range_mm": [
+          2.1321494526224174,
+          4.174013533103973
+        ],
+        "min_L_over_d": 2.6651868157780214,
+        "log10_valid_designs": 26.240762145213747,
+        "K_range_N_per_mm": [
+          1166.9936298916941,
+          4446.434537901634
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_44b_s00004": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 54.11022919722576,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.7763568394002505e-14,
+        "bar_force_abs": 4.700240197053063e-12,
+        "reaction_abs": 4.522604513113038e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 54.11022919823177,
+        "min_angle_deg": 27.668555407349334,
+        "min_force_share": 0.05033135508567406,
+        "size_choices": 166,
+        "length_range_mm": [
+          1.964097638652053,
+          3.9370562518444636
+        ],
+        "min_L_over_d": 2.455122048315066,
+        "log10_valid_designs": 25.087794685005203,
+        "K_range_N_per_mm": [
+          908.261211408533,
+          2579.5240209756353
+        ],
+        "reference_target_in_range": false
+      }
+    },
+    "eval_44b_s00005": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 41.19250539331598,
+      "fea_agreement_worst": {
+        "deflection_rel": 9.325873406851315e-15,
+        "bar_force_abs": 1.2505552149377763e-12,
+        "reaction_abs": 1.0516032489249483e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 41.192505393054454,
+        "min_angle_deg": 39.39166991891315,
+        "min_force_share": 0.03630701774651977,
+        "size_choices": 176,
+        "length_range_mm": [
+          1.997071681976582,
+          3.3143250547324503
+        ],
+        "min_L_over_d": 2.4963396024707274,
+        "log10_valid_designs": 26.490639618430347,
+        "K_range_N_per_mm": [
+          2462.5440913835146,
+          9850.176365534058
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "eval_44b_s00006": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 49.19567391210743,
+      "fea_agreement_worst": {
+        "deflection_rel": 5.995204332975845e-15,
+        "bar_force_abs": 1.1475265182525618e-12,
+        "reaction_abs": 1.0871303857129533e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 49.19567391170739,
+        "min_angle_deg": 35.15297582845862,
+        "min_force_share": 0.04706346339848375,
+        "size_choices": 176,
+        "length_range_mm": [
+          1.9844332616078904,
+          4.0303173427115
+        ],
+        "min_L_over_d": 2.4805415770098627,
+        "log10_valid_designs": 26.490639618430347,
+        "K_range_N_per_mm": [
+          2034.5267892652005,
+          8138.107157060802
+        ],
+        "reference_target_in_range": true
+      }
+    },
+    "pilot_09b_s10000": {
+      "bars": 9,
+      "determinate": true,
+      "condition_number": 12.617396269381105,
+      "fea_agreement_worst": {
+        "deflection_rel": 2.6645352591003757e-15,
+        "bar_force_abs": 3.268496584496461e-13,
+        "reaction_abs": 4.050093593832571e-13
+      },
+      "checks": {
+        "bars": 9,
+        "joints": 6,
+        "condition_number": 12.617396269365546,
+        "min_angle_deg": 25.248196238123455,
+        "min_force_share": 0.22982974412321072,
+        "size_choices": 27,
+        "length_range_mm": [
+          5.250272181466252,
+          11.056216088359351
+        ],
+        "min_L_over_d": 6.562840226832814,
+        "log10_valid_designs": 4.1917862475822,
+        "K_range_N_per_mm": [
+          1474.988841865406,
+          3497.6890742202922
+        ],
+        "reference_target_in_range": true
+      },
+      "milp_bone_target": {
+        "cbc": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.1113815868821978,
+          "gap": 2.865726090950036e-14,
+          "design": [
+            2,
+            2,
+            1,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.11138158688219782,
+          "gap": 0.0,
+          "design": [
+            2,
+            2,
+            1,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ]
+        }
+      },
+      "targets": {
+        "easy": {
+          "K": 2905.728619677205,
+          "lightest_mass": 0.09040607559384106,
+          "lightest_over_m_ref": 0.6329073238194155,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 0.0,
+          "design": [
+            1,
+            1,
+            1,
+            3,
+            3,
+            2,
+            1,
+            3,
+            2
+          ],
+          "z_opt": 1.1077359438545267,
+          "band_margins": {
+            "lower": 0.1986450347636176,
+            "upper": 0.003375167256584488
+          },
+          "weight_needed": {
+            "weight": 26.638814672037196,
+            "q2_equivalent_weight": 13.319407336018598,
+            "near_miss_design": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              2,
+              0,
+              3,
+              2
+            ],
+            "near_miss_mass_saving": 0.019411456781074265,
+            "near_miss_stiffness_outside_band": 0.01896139494622911,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.10069444444444445,
+              "lightest_mass": 0.09040607559384106,
+              "certified": true,
+              "weight_needed": 29.687617091372452
+            },
+            "+0.1%": {
+              "share": 0.0985082304526749,
+              "lightest_mass": 0.09040607559384106,
+              "certified": true,
+              "weight_needed": 24.036636177199053
+            }
+          },
+          "success_baseline": {
+            "feasible": 0.1000514403292181,
+            "feasible_within_0.005": 6.430041152263375e-05,
+            "feasible_within_0.01": 6.430041152263375e-05,
+            "feasible_within_0.02": 0.00019290123456790122,
+            "feasible_within_0.05": 0.0016075102880658437
+          }
+        },
+        "medium": {
+          "K": 3404.089813909895,
+          "lightest_mass": 0.1084375520743271,
+          "lightest_over_m_ref": 0.7591405824672958,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 2.7755575615628914e-17,
+          "design": [
+            1,
+            2,
+            1,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ],
+          "z_opt": 1.1087781095498401,
+          "band_margins": {
+            "lower": 0.19968720045893107,
+            "upper": 0.002333001561271031
+          },
+          "weight_needed": {
+            "weight": 82.61982205486119,
+            "q2_equivalent_weight": 41.309911027430594,
+            "near_miss_design": [
+              1,
+              2,
+              1,
+              3,
+              3,
+              3,
+              1,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.01977999682380278,
+            "near_miss_stiffness_outside_band": 0.011987729461560138,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.010095164609053497,
+              "lightest_mass": 0.1084375520743271,
+              "certified": true,
+              "weight_needed": 98.34271780070671
+            },
+            "+0.1%": {
+              "share": 0.009709362139917695,
+              "lightest_mass": 0.1084375520743271,
+              "certified": true,
+              "weight_needed": 70.38687023449098
+            }
+          },
+          "success_baseline": {
+            "feasible": 0.010030864197530864,
+            "feasible_within_0.005": 6.430041152263375e-05,
+            "feasible_within_0.01": 0.000257201646090535,
+            "feasible_within_0.02": 0.0003215020576131687,
+            "feasible_within_0.05": 0.0007716049382716049
+          }
+        },
+        "hard": {
+          "K": 3672.782989568309,
+          "lightest_mass": 0.1273148548867752,
+          "lightest_over_m_ref": 0.8912952316485192,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 0.0,
+          "design": [
+            3,
+            3,
+            2,
+            3,
+            3,
+            3,
+            1,
+            3,
+            3
+          ],
+          "z_opt": 1.1062823520582592,
+          "band_margins": {
+            "lower": 0.19719144296735014,
+            "upper": 0.004828759052851961
+          },
+          "weight_needed": {
+            "weight": 36681.713618307636,
+            "q2_equivalent_weight": 18340.856809153818,
+            "near_miss_design": [
+              3,
+              3,
+              1,
+              3,
+              3,
+              3,
+              2,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.00760105543831933,
+            "near_miss_stiffness_outside_band": 0.0003866317351940306,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.0010931069958847737,
+              "lightest_mass": 0.12634712761665923,
+              "certified": true,
+              "weight_needed": 2384.809982344532
+            },
+            "+0.1%": {
+              "share": 0.0009645061728395061,
+              "lightest_mass": 0.1273148548867752,
+              "certified": true,
+              "weight_needed": 2851.8215213367675
+            }
+          },
+          "success_baseline": {
+            "feasible": 0.00102880658436214,
+            "feasible_within_0.005": 0.0003215020576131687,
+            "feasible_within_0.01": 0.0003215020576131687,
+            "feasible_within_0.02": 0.00038580246913580245,
+            "feasible_within_0.05": 0.0006430041152263374
+          }
+        },
+        "bone": {
+          "K": 3440.0,
+          "lightest_mass": 0.11138158688219782,
+          "lightest_over_m_ref": 0.7797509361325929,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            2,
+            2,
+            1,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ],
+          "z_opt": 1.0954244957192458,
+          "band_margins": {
+            "lower": 0.18633358662833677,
+            "upper": 0.015686615391865333
+          },
+          "weight_needed": {
+            "weight": 173105.0463843321,
+            "q2_equivalent_weight": 86552.52319216605,
+            "near_miss_design": [
+              2,
+              2,
+              1,
+              3,
+              3,
+              3,
+              1,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.01925717253319134,
+            "near_miss_stiffness_outside_band": 0.00026500053743753565,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.007973251028806584,
+              "lightest_mass": 0.1092366924465867,
+              "certified": true,
+              "weight_needed": 82.33362905827676
+            },
+            "+0.1%": {
+              "share": 0.007716049382716049,
+              "lightest_mass": 0.11138158688219782,
+              "certified": true,
+              "weight_needed": 7596.64475975612
+            }
+          },
+          "success_baseline": {
+            "feasible": 0.007844650205761318,
+            "feasible_within_0.005": 0.00019290123456790122,
+            "feasible_within_0.01": 0.000257201646090535,
+            "feasible_within_0.02": 0.000257201646090535,
+            "feasible_within_0.05": 0.0012217078189300412
+          }
+        }
+      },
+      "enumeration_bone_target": {
+        "n_designs": 15552,
+        "n_feasible": 122,
+        "lightest_feasible": [
+          [
+            2,
+            2,
+            1,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ]
+        ],
+        "lightest_mass": 0.11138158688219782
+      }
+    },
+    "pilot_14b_s10000": {
+      "bars": 14,
+      "determinate": true,
+      "condition_number": 22.154853773863422,
+      "fea_agreement_worst": {
+        "deflection_rel": 4.218847493575595e-15,
+        "bar_force_abs": 8.881784197001252e-13,
+        "reaction_abs": 8.455458555545192e-13
+      },
+      "checks": {
+        "bars": 14,
+        "joints": 9,
+        "condition_number": 22.154853774058033,
+        "min_angle_deg": 32.12484764471942,
+        "min_force_share": 0.0559489857847808,
+        "size_choices": 52,
+        "length_range_mm": [
+          4.036704072391572,
+          7.784783152898581
+        ],
+        "min_L_over_d": 5.045880090489465,
+        "log10_valid_designs": 7.929084932158275,
+        "K_range_N_per_mm": [
+          1746.563847223077,
+          5600.10343760837
+        ],
+        "reference_target_in_range": true
+      },
+      "milp_bone_target": {
+        "cbc": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.07474352090755698,
+          "gap": 5.384491411963023e-14,
+          "design": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            2,
+            1,
+            2,
+            3,
+            1,
+            2,
+            2,
+            2
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.07474352090755698,
+          "gap": 0.0,
+          "design": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            2,
+            1,
+            2,
+            3,
+            1,
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "targets": {
+        "easy": {
+          "K": 3768.0730012443837,
+          "lightest_mass": 0.07970932599061871,
+          "lightest_over_m_ref": 0.49618923468974885,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            1,
+            2,
+            3,
+            1,
+            2,
+            2,
+            2
+          ],
+          "z_opt": 1.1102375478107451,
+          "band_margins": {
+            "lower": 0.20114663871983607,
+            "upper": 0.0008735633003660315
+          },
+          "weight_needed": {
+            "weight": 56.92949345190745,
+            "q2_equivalent_weight": 28.464746725953724,
+            "near_miss_design": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              1,
+              2,
+              3,
+              1,
+              1,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.0018092635487230763,
+            "near_miss_stiffness_outside_band": 0.003561222065752897,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.100922,
+              "lightest_mass": 0.07970932599061871,
+              "certified": true,
+              "weight_needed": 110.06290245499311
+            },
+            "+0.1%": {
+              "share": 0.099058,
+              "lightest_mass": 0.07997499093600438,
+              "certified": true,
+              "weight_needed": 29523.676901007257
+            }
+          }
+        },
+        "medium": {
+          "K": 4552.946738298034,
+          "lightest_mass": 0.09819719924473719,
+          "lightest_over_m_ref": 0.6112759396266566,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 2.7755575615628914e-17,
+          "design": [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            2,
+            3,
+            3,
+            2,
+            2,
+            2,
+            3
+          ],
+          "z_opt": 1.1062828799413373,
+          "band_margins": {
+            "lower": 0.19719197085042828,
+            "upper": 0.004828231169773822
+          },
+          "weight_needed": {
+            "weight": 22737.381531688552,
+            "q2_equivalent_weight": 11368.690765844276,
+            "near_miss_design": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              2,
+              2,
+              3,
+              1,
+              2,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.0012186148291402348,
+            "near_miss_stiffness_outside_band": 0.00016287462311501442,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.010152,
+              "lightest_mass": 0.09783294861368949,
+              "certified": true,
+              "weight_needed": 142.67312930903523
+            },
+            "+0.1%": {
+              "share": 0.009832,
+              "lightest_mass": 0.09819719924473719,
+              "certified": true,
+              "weight_needed": 630.7820676650392
+            }
+          }
+        },
+        "hard": {
+          "K": 5143.5832084168715,
+          "lightest_mass": 0.11074952496907248,
+          "lightest_over_m_ref": 0.6894139594546929,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 0.0,
+          "design": [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            2,
+            3,
+            3,
+            3,
+            2,
+            3,
+            3
+          ],
+          "z_opt": 1.1109915010937523,
+          "band_margins": {
+            "lower": 0.20190059200284327,
+            "upper": 0.00011961001735882881
+          },
+          "weight_needed": {
+            "weight": 72.9914234537356,
+            "q2_equivalent_weight": 36.4957117268678,
+            "near_miss_design": [
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              3,
+              2,
+              3,
+              3,
+              2,
+              3,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.006106013032459762,
+            "near_miss_stiffness_outside_band": 0.00678839768849662,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.001033,
+              "lightest_mass": 0.11074952496907248,
+              "certified": true,
+              "weight_needed": 100.38981737129129
+            },
+            "+0.1%": {
+              "share": 0.00098,
+              "lightest_mass": 0.11141611227338882,
+              "certified": true,
+              "weight_needed": 5811.829532392469
+            }
+          }
+        },
+        "bone": {
+          "K": 3440.0,
+          "lightest_mass": 0.07474352090755698,
+          "lightest_over_m_ref": 0.4652771802574625,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 0.0,
+          "design": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            2,
+            1,
+            2,
+            3,
+            1,
+            2,
+            2,
+            2
+          ],
+          "z_opt": 1.1091142059713404,
+          "band_margins": {
+            "lower": 0.2000232968804313,
+            "upper": 0.0019969051397707993
+          },
+          "weight_needed": {
+            "weight": 175.4346167327252,
+            "q2_equivalent_weight": 87.7173083663626,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              1,
+              1,
+              3,
+              1,
+              1,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.0040469844505075046,
+            "near_miss_stiffness_outside_band": 0.0029398681862632023,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.212783,
+              "lightest_mass": 0.07474352090755698,
+              "certified": true,
+              "weight_needed": 998.1577897873917
+            },
+            "+0.1%": {
+              "share": 0.209796,
+              "lightest_mass": 0.07474352090755698,
+              "certified": true,
+              "weight_needed": 97.68044405103423
+            }
+          }
+        }
+      }
+    },
+    "pilot_27b_s10000": {
+      "bars": 27,
+      "determinate": true,
+      "condition_number": 32.43902676169159,
+      "fea_agreement_worst": {
+        "deflection_rel": 1.4210854715202004e-14,
+        "bar_force_abs": 1.9113599591946695e-12,
+        "reaction_abs": 1.8403056856186595e-12
+      },
+      "checks": {
+        "bars": 27,
+        "joints": 16,
+        "condition_number": 32.43902676182026,
+        "min_angle_deg": 35.82990223166179,
+        "min_force_share": 0.04639144929123062,
+        "size_choices": 105,
+        "length_range_mm": [
+          2.714461882486824,
+          5.1602457373805946
+        ],
+        "min_L_over_d": 3.39307735310853,
+        "log10_valid_designs": 15.880803556030084,
+        "K_range_N_per_mm": [
+          1584.908233409386,
+          5501.532919001002
+        ],
+        "reference_target_in_range": true
+      },
+      "milp_bone_target": {
+        "cbc": {
+          "status": "GapLimit",
+          "certified": true,
+          "objective": 0.09062692205523352,
+          "gap": 2.7104180372429502e-14,
+          "design": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.09062692205523352,
+          "gap": 0.0,
+          "design": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      },
+      "targets": {
+        "easy": {
+          "K": 3351.875948327448,
+          "lightest_mass": 0.08837340900372814,
+          "lightest_over_m_ref": 0.4380932447251555,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ],
+          "z_opt": 1.109811910095499,
+          "band_margins": {
+            "lower": 0.20072100100459,
+            "upper": 0.0012992010156120948
+          },
+          "weight_needed": {
+            "weight": 35.54029188107956,
+            "q2_equivalent_weight": 17.77014594053978,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2,
+              3,
+              1,
+              1,
+              2,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              1,
+              1,
+              2
+            ],
+            "near_miss_mass_saving": 0.0031950494448400673,
+            "near_miss_stiffness_outside_band": 0.005616400085982385,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.101363,
+              "lightest_mass": 0.08837340900372814,
+              "certified": true,
+              "weight_needed": 52.60538264684604
+            },
+            "+0.1%": {
+              "share": 0.09863,
+              "lightest_mass": 0.08837340900372814,
+              "certified": true,
+              "weight_needed": 25.609054690940383
+            }
+          }
+        },
+        "medium": {
+          "K": 3839.5445548482626,
+          "lightest_mass": 0.10042036320763245,
+          "lightest_over_m_ref": 0.49781357593950465,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            2,
+            2
+          ],
+          "z_opt": 1.110043477722766,
+          "band_margins": {
+            "lower": 0.20095256863185684,
+            "upper": 0.0010676333883452571
+          },
+          "weight_needed": {
+            "weight": 49.12216869625324,
+            "q2_equivalent_weight": 24.56108434812662,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              2,
+              3,
+              3,
+              1,
+              1,
+              2,
+              3,
+              1,
+              1,
+              1,
+              3,
+              1,
+              1,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.009449316361137387,
+            "near_miss_stiffness_outside_band": 0.008730299397304606,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.010194,
+              "lightest_mass": 0.10042036320763245,
+              "certified": true,
+              "weight_needed": 66.76615574636917
+            },
+            "+0.1%": {
+              "share": 0.009781,
+              "lightest_mass": 0.1006948413584913,
+              "certified": true,
+              "weight_needed": 756509.4407647819
+            }
+          }
+        },
+        "hard": {
+          "K": 4240.417819516534,
+          "lightest_mass": 0.11095783683566196,
+          "lightest_over_m_ref": 0.550050963463103,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 2.7755575615628914e-17,
+          "design": [
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            3,
+            2,
+            2,
+            2,
+            3
+          ],
+          "z_opt": 1.1110034423676702,
+          "band_margins": {
+            "lower": 0.20191253327676117,
+            "upper": 0.00010766874344092514
+          },
+          "weight_needed": {
+            "weight": 3522.833400707426,
+            "q2_equivalent_weight": 1761.416700353713,
+            "near_miss_design": [
+              0,
+              1,
+              0,
+              0,
+              3,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              2,
+              3,
+              3,
+              1,
+              1,
+              2,
+              3,
+              1,
+              1,
+              2,
+              3,
+              1,
+              2,
+              2,
+              3
+            ],
+            "near_miss_mass_saving": 0.0004929973521443635,
+            "near_miss_stiffness_outside_band": 0.0002496386266929533,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.00103,
+              "lightest_mass": 0.11090313491590231,
+              "certified": true,
+              "weight_needed": 816.3871641788099
+            },
+            "+0.1%": {
+              "share": 0.000972,
+              "lightest_mass": 0.11132416477865259,
+              "certified": true,
+              "weight_needed": 58192.085466312274
+            }
+          }
+        },
+        "bone": {
+          "K": 3440.0,
+          "lightest_mass": 0.09062692205523352,
+          "lightest_over_m_ref": 0.4492645784543186,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 0.0,
+          "design": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            3,
+            1,
+            1,
+            2,
+            3,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ],
+          "z_opt": 1.1088143970466766,
+          "band_margins": {
+            "lower": 0.19972348795576755,
+            "upper": 0.0022967140644345463
+          },
+          "weight_needed": {
+            "weight": 85.27231363997244,
+            "q2_equivalent_weight": 42.63615681998622,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2,
+              3,
+              1,
+              1,
+              2,
+              3,
+              1,
+              1,
+              1,
+              2,
+              1,
+              1,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.010470440345208975,
+            "near_miss_stiffness_outside_band": 0.006640161562370622,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.069972,
+              "lightest_mass": 0.09062692205523352,
+              "certified": true,
+              "weight_needed": 118.19041300351641
+            },
+            "+0.1%": {
+              "share": 0.067975,
+              "lightest_mass": 0.09062692205523352,
+              "certified": true,
+              "weight_needed": 64.41103153174998
+            }
+          }
+        }
+      }
+    },
+    "pilot_44b_s10000": {
+      "bars": 44,
+      "determinate": true,
+      "condition_number": 50.38914227370819,
+      "fea_agreement_worst": {
+        "deflection_rel": 8.326672684688674e-15,
+        "bar_force_abs": 1.2931877790833823e-12,
+        "reaction_abs": 1.2363443602225743e-12
+      },
+      "checks": {
+        "bars": 44,
+        "joints": 25,
+        "condition_number": 50.38914227367701,
+        "min_angle_deg": 33.19405105833187,
+        "min_force_share": 0.03281784034833438,
+        "size_choices": 175,
+        "length_range_mm": [
+          2.0527764425249675,
+          4.020120547597366
+        ],
+        "min_L_over_d": 2.5659705531562094,
+        "log10_valid_designs": 26.365700881822047,
+        "K_range_N_per_mm": [
+          1968.1123559949415,
+          7569.692356536735
+        ],
+        "reference_target_in_range": true
+      },
+      "milp_bone_target": {
+        "cbc": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.08308006281586792,
+          "gap": 2.4889128790709283e-14,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            2,
+            2,
+            1
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.08308006281586791,
+          "gap": 0.0,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            2,
+            2,
+            1
+          ]
+        }
+      },
+      "targets": {
+        "easy": {
+          "K": 4310.860002864804,
+          "lightest_mass": 0.10114944600595475,
+          "lightest_over_m_ref": 0.40295676568460165,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 2.124257304711441e-05,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            3,
+            0,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            3,
+            2,
+            2
+          ],
+          "z_opt": 1.1110770284776996,
+          "band_margins": {
+            "lower": 0.20198611938679056,
+            "upper": 3.408263341153628e-05
+          },
+          "weight_needed": {
+            "weight": 1063.5083575824954,
+            "q2_equivalent_weight": 531.7541787912477,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              3,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2,
+              1,
+              1,
+              1,
+              1,
+              2,
+              1,
+              1,
+              2,
+              3,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.0008866293244054016,
+            "near_miss_stiffness_outside_band": 0.0005213697627917372,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.10146,
+              "lightest_mass": 0.10104932186317006,
+              "certified": true,
+              "weight_needed": 1071.7182700121084
+            },
+            "+0.1%": {
+              "share": 0.098558,
+              "lightest_mass": 0.10117068857900186,
+              "certified": true,
+              "weight_needed": 154.48469068840794
+            }
+          }
+        },
+        "medium": {
+          "K": 4899.847742084566,
+          "lightest_mass": 0.11288675744914309,
+          "lightest_over_m_ref": 0.44971558882933343,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            0,
+            1,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            2,
+            3,
+            3,
+            2
+          ],
+          "z_opt": 1.11055618842295,
+          "band_margins": {
+            "lower": 0.20146527933204095,
+            "upper": 0.0005549226881611524
+          },
+          "weight_needed": {
+            "weight": 58820.47566283477,
+            "q2_equivalent_weight": 29410.237831417384,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2,
+              1,
+              1,
+              3,
+              0,
+              2,
+              1,
+              1,
+              2,
+              3,
+              1,
+              1,
+              1,
+              1,
+              3,
+              1,
+              1,
+              2,
+              3,
+              3,
+              2
+            ],
+            "near_miss_mass_saving": 0.00035208997203086995,
+            "near_miss_stiffness_outside_band": 4.669321344920165e-05,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.010214,
+              "lightest_mass": 0.11280535045787657,
+              "certified": true,
+              "weight_needed": 1273.2310468753083
+            },
+            "+0.1%": {
+              "share": 0.009783,
+              "lightest_mass": 0.11297643951411931,
+              "certified": true,
+              "weight_needed": 1157.2406975418733
+            }
+          }
+        },
+        "hard": {
+          "K": 5368.759345431937,
+          "lightest_mass": 0.12177921457973913,
+          "lightest_over_m_ref": 0.4851411487886337,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 2.7755575615628914e-17,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            1,
+            2,
+            1,
+            1,
+            3,
+            0,
+            2,
+            1,
+            1,
+            2,
+            3,
+            2,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            3,
+            3,
+            3,
+            2
+          ],
+          "z_opt": 1.110609698627632,
+          "band_margins": {
+            "lower": 0.20151878953672286,
+            "upper": 0.0005014124834792355
+          },
+          "weight_needed": {
+            "weight": 162.65999299943664,
+            "q2_equivalent_weight": 81.32999649971832,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              2,
+              1,
+              2,
+              1,
+              1,
+              3,
+              0,
+              2,
+              1,
+              1,
+              2,
+              3,
+              2,
+              1,
+              1,
+              1,
+              3,
+              1,
+              1,
+              2,
+              3,
+              3,
+              3
+            ],
+            "near_miss_mass_saving": 0.0005068532600282029,
+            "near_miss_stiffness_outside_band": 0.001105342842113228,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.001024,
+              "lightest_mass": 0.12175783230512657,
+              "certified": true,
+              "weight_needed": 11704.84898891997
+            },
+            "+0.1%": {
+              "share": 0.000968,
+              "lightest_mass": 0.12226072748302882,
+              "certified": true,
+              "weight_needed": 138369.63618626972
+            }
+          }
+        },
+        "bone": {
+          "K": 3440.0,
+          "lightest_mass": 0.08308006281586791,
+          "lightest_over_m_ref": 0.3309723851891864,
+          "certified": {
+            "cbc": true,
+            "gurobi": true
+          },
+          "rejected_by_validation": {
+            "cbc": 0,
+            "gurobi": 0
+          },
+          "cbc_gurobi_mass_diff": 1.3877787807814457e-17,
+          "design": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            2,
+            2,
+            1
+          ],
+          "z_opt": 1.1101279015574268,
+          "band_margins": {
+            "lower": 0.20103699246651774,
+            "upper": 0.000983209553684361
+          },
+          "weight_needed": {
+            "weight": 1546.4210018757724,
+            "q2_equivalent_weight": 773.2105009378862,
+            "near_miss_design": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              2,
+              0,
+              1,
+              0,
+              0,
+              1,
+              2,
+              1,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              2,
+              2,
+              2,
+              2
+            ],
+            "near_miss_mass_saving": 0.0014273899502980842,
+            "near_miss_stiffness_outside_band": 0.0004971985492910028,
+            "tolerance_cuts": 0
+          },
+          "sensitivity": {
+            "-0.1%": {
+              "share": 0.603562,
+              "lightest_mass": 0.08296147516913441,
+              "certified": true,
+              "weight_needed": 25606.284435704703
+            },
+            "+0.1%": {
+              "share": 0.601427,
+              "lightest_mass": 0.08334946678042857,
+              "certified": true,
+              "weight_needed": 66626.97651868241
+            }
+          }
+        }
+      }
+    }
+  },
+  "pilot7": {
+    "mechanics": {
+      "determinacy": {
+        "bars": 7,
+        "reactions": 3,
+        "joints": 5,
+        "count_ok": true,
+        "rank": 10,
+        "full_rank": true,
+        "condition_number": 7.393212147604529
+      },
+      "equilibrium_residual": 2.1316282072803006e-14,
+      "bar_forces": [
+        18.06,
+        -40.403986,
+        -62.850645,
+        24.67125,
+        -7.751935,
+        -53.047329,
+        -74.003913
+      ],
+      "fea_agreement_worst": {
+        "deflection_rel": 5.551115123125783e-16,
+        "bar_force_abs": 8.526512829121202e-14,
+        "reaction_abs": 5.684341886080802e-14
+      }
+    },
+    "admissible_diameters_mm": [
+      [
+        0.4,
+        0.5,
+        0.6,
+        0.8
+      ],
+      [
+        0.5,
+        0.6,
+        0.8
+      ],
+      [
+        0.6,
+        0.8
+      ],
+      [
+        0.4,
+        0.5,
+        0.6,
+        0.8
+      ],
+      [
+        0.4,
+        0.5,
+        0.6,
+        0.8
+      ],
+      [
+        0.5,
+        0.6,
+        0.8
+      ],
+      [
+        0.6,
+        0.8
+      ]
+    ],
+    "references": {
+      "designs": 2304,
+      "feasible": 399,
+      "feasible_fraction": 0.173177,
+      "lightest_feasible": [
+        [
+          0,
+          1,
+          2,
+          0,
+          0,
+          1,
+          2
+        ]
+      ],
+      "lightest_mass": 0.038850120607264754,
+      "closest": [
+        [
+          3,
+          2,
+          2,
+          0,
+          3,
+          1,
+          2
+        ]
+      ],
+      "closest_stiffness_error": 6.304059606065948e-05,
+      "milp": {
+        "cbc": {
+          "status": "GapLimit",
+          "certified": true,
+          "objective": 0.038850120607264754,
+          "bound": 0.038850120607265,
+          "gap": 6.251236362734465e-15,
+          "design": [
+            0,
+            1,
+            2,
+            0,
+            0,
+            1,
+            2
+          ]
+        },
+        "gurobi": {
+          "status": "Optimal",
+          "certified": true,
+          "objective": 0.03885012060726475,
+          "bound": 0.03885012060726475,
+          "gap": 0.0,
+          "design": [
+            0,
+            1,
+            2,
+            0,
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "formulations": [
+      {
+        "formulation": "Q1",
+        "lam_one": 10,
+        "lam_target": 100,
+        "bits": null,
+        "centre": null,
+        "variables": 22,
+        "couplings": 231,
+        "density": 1.0,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.3929682529570729,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            1,
+            2,
+            1,
+            0,
+            2,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.3929682529571039,
+        "gurobi_design": [
+          0,
+          1,
+          2,
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "formulation": "Q2",
+        "lam_one": 10,
+        "lam_target": 25,
+        "bits": 5,
+        "centre": null,
+        "variables": 32,
+        "couplings": 471,
+        "density": 0.9495967741935484,
+        "energy_check_max_abs": 3.126388037344441e-13,
+        "certified_valid_minimum": 0.35264931747065903,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            1,
+            2,
+            0,
+            0,
+            1,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.3526493174706644,
+        "gurobi_design": [
+          0,
+          1,
+          2,
+          0,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "formulation": "Q3b",
+        "lam_one": 10,
+        "lam_target": 100,
+        "bits": null,
+        "centre": 1.0101010101010102,
+        "variables": 22,
+        "couplings": 231,
+        "density": 1.0,
+        "energy_check_max_abs": 1.7053025658242404e-13,
+        "certified_valid_minimum": 0.404576997803747,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            1,
+            1,
+            2,
+            0,
+            0,
+            2,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.4045769978037299,
+        "gurobi_design": [
+          1,
+          1,
+          2,
+          0,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "formulation": "Q4",
+        "lam_one": 10,
+        "lam_target": 50,
+        "bits": 5,
+        "centre": null,
+        "variables": 27,
+        "couplings": 351,
+        "density": 1.0,
+        "energy_check_max_abs": 1.9895196601282805e-13,
+        "certified_valid_minimum": 0.35264931747065903,
+        "certificate_holds": true,
+        "minimum_designs": [
+          [
+            0,
+            1,
+            2,
+            0,
+            0,
+            1,
+            2
+          ]
+        ],
+        "minimum_feasible": [
+          true
+        ],
+        "gurobi_energy": 0.352649317470636,
+        "gurobi_design": [
+          0,
+          1,
+          2,
+          0,
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "calibration_scan": [
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 3,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 3,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 5,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 5,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 50,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 100,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 400,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 800,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 1600,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q4",
+        "bits": 7,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      },
+      {
+        "formulation": "Q2",
+        "bits": 7,
+        "lam_target_Q4_equiv": 3200,
+        "outcome": "optimal"
+      }
+    ]
+  }
+}

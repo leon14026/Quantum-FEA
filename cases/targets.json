@@ -1,0 +1,1213 @@
+{
+  "rules": "qfea/targets.py (approved 2026-12-15)",
+  "parameters": {
+    "levels": {
+      "easy": 0.1,
+      "medium": 0.01,
+      "hard": 0.001
+    },
+    "side": "stiff (stiffest target at which the share first reaches the level)",
+    "exact_limit": 1000000,
+    "n_samples": 1000000,
+    "target_seed_base": 20000
+  },
+  "showcase": "bone reference target on evaluation geometries with at least one feasible design",
+  "cases": {
+    "eval_09b_s00000": {
+      "population": "exact enumeration",
+      "population_size": 36864,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.3240288628472222,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2956.406576628931,
+        "share": 0.4440646701388889
+      },
+      "lightest_design_K": 1982.0648621680832,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4099.54208982527,
+          "K_over_reference": 1.1917273516933924,
+          "share": 0.10001627604166667,
+          "K_stretch": [
+            4099.5153680246185,
+            4099.568811800101
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4894.083848259503,
+          "K_over_reference": 1.4226987930986927,
+          "share": 0.010009765625,
+          "K_stretch": [
+            4893.88249769659,
+            4894.285207106645
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5419.519295940953,
+          "K_over_reference": 1.5754416557967887,
+          "share": 0.001003689236111111,
+          "K_stretch": [
+            5417.051818032585,
+            5421.98789779043
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_09b_s00001": {
+      "population": "exact enumeration",
+      "population_size": 36864,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.25146484375,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 4108.682612072908,
+        "share": 0.5062391493055556
+      },
+      "lightest_design_K": 2825.956152229503,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 5631.726471898963,
+          "K_over_reference": 1.6371297883427218,
+          "share": 0.10001627604166667,
+          "K_stretch": [
+            5631.429369015114,
+            5632.023590457363
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 6695.278596137396,
+          "K_over_reference": 1.946301917481801,
+          "share": 0.010009765625,
+          "K_stretch": [
+            6694.86974669092,
+            6695.687470551927
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 7428.608837589406,
+          "K_over_reference": 2.159479313252734,
+          "share": 0.001003689236111111,
+          "K_stretch": [
+            7428.185380541973,
+            7429.032318776767
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_09b_s00002": {
+      "population": "exact enumeration",
+      "population_size": 11664,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.10708161865569273,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2445.500383863667,
+        "share": 0.4513888888888889
+      },
+      "lightest_design_K": 1777.5030942197943,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3463.9804230333634,
+          "K_over_reference": 1.006971053207373,
+          "share": 0.1000514403292181,
+          "K_stretch": [
+            3463.880267775042,
+            3464.0805811875925
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4093.1914850863895,
+          "K_over_reference": 1.1898812456646481,
+          "share": 0.010030864197530864,
+          "K_stretch": [
+            4091.8767389362474,
+            4094.5066536728737
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 4410.405722674378,
+          "K_over_reference": 1.2820946868239471,
+          "share": 0.00102880658436214,
+          "K_stretch": [
+            4402.287425020309,
+            4418.538991353833
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_09b_s00003": {
+      "population": "exact enumeration",
+      "population_size": 20736,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.15687692901234568,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2680.0636168801843,
+        "share": 0.3597125771604938
+      },
+      "lightest_design_K": 1660.5731768859011,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3658.864755157754,
+          "K_over_reference": 1.0636234753365565,
+          "share": 0.10001929012345678,
+          "K_stretch": [
+            3658.725592577287,
+            3659.003923031382
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4413.239950463374,
+          "K_over_reference": 1.2829185902509808,
+          "share": 0.010030864197530864,
+          "K_stretch": [
+            4413.083585932617,
+            4413.3963205344435
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 4842.649197154486,
+          "K_over_reference": 1.407746859637932,
+          "share": 0.0010127314814814814,
+          "K_stretch": [
+            4840.477029999974,
+            4844.822339070395
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_09b_s00004": {
+      "population": "exact enumeration",
+      "population_size": 36864,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.4966362847222222,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3473.702900056584,
+        "share": 0.498046875
+      },
+      "lightest_design_K": 2441.938182698304,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4819.216104421981,
+          "K_over_reference": 1.4009349140761573,
+          "share": 0.10001627604166667,
+          "K_stretch": [
+            4819.148814422776,
+            4819.283395360761
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 5785.658099803192,
+          "K_over_reference": 1.6818773545939512,
+          "share": 0.010009765625,
+          "K_stretch": [
+            5784.453593395952,
+            5786.862857026809
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 6475.4163348595,
+          "K_over_reference": 1.8823884694359012,
+          "share": 0.001003689236111111,
+          "K_stretch": [
+            6474.704778508943,
+            6476.127969408595
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_14b_s00000": {
+      "population": "1000000 samples, seed [20000, 0]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.0,
+        "has_feasible_design": false
+      },
+      "peak": {
+        "K": 7006.9810649857045,
+        "share": 0.491603
+      },
+      "lightest_design_K": 4490.33498912629,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 9584.884613664262,
+          "K_over_reference": 2.786303666762867,
+          "share": 0.1,
+          "K_stretch": [
+            9584.884120853501,
+            9584.885106475049
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 11492.95095113016,
+          "K_over_reference": 3.340974113700628,
+          "share": 0.01,
+          "K_stretch": [
+            11492.934975348166,
+            11492.966926934361
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 12975.055684404639,
+          "K_over_reference": 3.7718185129083253,
+          "share": 0.001,
+          "K_stretch": [
+            12974.89050884302,
+            12975.220862069009
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": false
+    },
+    "eval_14b_s00001": {
+      "population": "1000000 samples, seed [20000, 1]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.077843,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 4628.519682851997,
+        "share": 0.455814
+      },
+      "lightest_design_K": 2976.0393697107615,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 6482.412365542241,
+          "K_over_reference": 1.8844221992855352,
+          "share": 0.1,
+          "K_stretch": [
+            6482.4115379926425,
+            6482.413193091946
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 7880.250193315348,
+          "K_over_reference": 2.2907704050335314,
+          "share": 0.01,
+          "K_stretch": [
+            7880.186328658549,
+            7880.314058489736
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 8885.23238589506,
+          "K_over_reference": 2.582916391248564,
+          "share": 0.001,
+          "K_stretch": [
+            8885.20094703124,
+            8885.263824870122
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_14b_s00003": {
+      "population": "1000000 samples, seed [20000, 3]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.46874,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3241.2341920620656,
+        "share": 0.501014
+      },
+      "lightest_design_K": 2092.7545052572486,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4428.719462650313,
+          "K_over_reference": 1.2874184484448585,
+          "share": 0.1,
+          "K_stretch": [
+            4428.717848979624,
+            4428.721076321591
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 5308.312470417801,
+          "K_over_reference": 1.5431140902377327,
+          "share": 0.01,
+          "K_stretch": [
+            5308.297330829668,
+            5308.327610049114
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5973.192465589801,
+          "K_over_reference": 1.7363931586016863,
+          "share": 0.001,
+          "K_stretch": [
+            5973.107246453259,
+            5973.277685942176
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_14b_s00006": {
+      "population": "1000000 samples, seed [20000, 6]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.12475,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2563.9805548504905,
+        "share": 0.483868
+      },
+      "lightest_design_K": 1627.0080236561623,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3524.6071018599737,
+          "K_over_reference": 1.0245950877499923,
+          "share": 0.1,
+          "K_stretch": [
+            3524.6070523872663,
+            3524.6071513326815
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4252.236113504019,
+          "K_over_reference": 1.2361151492744242,
+          "share": 0.01,
+          "K_stretch": [
+            4252.23039510079,
+            4252.24183191494
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 4802.515021661346,
+          "K_over_reference": 1.3960799481573678,
+          "share": 0.001,
+          "K_stretch": [
+            4802.369569599221,
+            4802.660478128859
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_14b_s00007": {
+      "population": "1000000 samples, seed [20000, 7]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.340592,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3878.637691317136,
+        "share": 0.430343
+      },
+      "lightest_design_K": 2461.697467510464,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 5533.550552085904,
+          "K_over_reference": 1.6085902767691582,
+          "share": 0.1,
+          "K_stretch": [
+            5533.5498987535875,
+            5533.551205418298
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 6789.578792214324,
+          "K_over_reference": 1.9737147651785825,
+          "share": 0.01,
+          "K_stretch": [
+            6789.568170403932,
+            6789.589414041333
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 7686.058192783355,
+          "K_over_reference": 2.2343192420881843,
+          "share": 0.001,
+          "K_stretch": [
+            7685.991560641459,
+            7686.124825502905
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_27b_s00006": {
+      "population": "1000000 samples, seed [20000, 6]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.340512,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3996.342541773457,
+        "share": 0.457716
+      },
+      "lightest_design_K": 2352.4726245688107,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 5406.919988920377,
+          "K_over_reference": 1.5717790665466214,
+          "share": 0.1,
+          "K_stretch": [
+            5406.919873162118,
+            5406.9201046786375
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 6371.711911660045,
+          "K_over_reference": 1.8522418347848968,
+          "share": 0.01,
+          "K_stretch": [
+            6371.70650357465,
+            6371.71731975003
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 7088.455032713249,
+          "K_over_reference": 2.0605973932305957,
+          "share": 0.001,
+          "K_stretch": [
+            7088.338448257206,
+            7088.571619086798
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_27b_s00007": {
+      "population": "1000000 samples, seed [20000, 7]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.00173,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2021.7582321996263,
+        "share": 0.536269
+      },
+      "lightest_design_K": 1265.212304120934,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 2710.581509919506,
+          "K_over_reference": 0.7879597412556704,
+          "share": 0.1,
+          "K_stretch": [
+            2710.5810779689996,
+            2710.581941870081
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 3165.617901942027,
+          "K_over_reference": 0.9202377621924497,
+          "share": 0.01,
+          "K_stretch": [
+            3165.613223356229,
+            3165.6225805347394
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 3515.4967447884587,
+          "K_over_reference": 1.0219467281361798,
+          "share": 0.001,
+          "K_stretch": [
+            3515.262251624535,
+            3515.731253594755
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_27b_s00009": {
+      "population": "1000000 samples, seed [20000, 9]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.492467,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3318.9033270391656,
+        "share": 0.504116
+      },
+      "lightest_design_K": 1971.6917442297697,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4442.669028040737,
+          "K_over_reference": 1.2914735546630052,
+          "share": 0.1,
+          "K_stretch": [
+            4442.668161007788,
+            4442.6698950738555
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 5168.395024745087,
+          "K_over_reference": 1.5024404141700833,
+          "share": 0.01,
+          "K_stretch": [
+            5168.37495515339,
+            5168.415094414717
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5721.318132548586,
+          "K_over_reference": 1.6631738757408678,
+          "share": 0.001,
+          "K_stretch": [
+            5721.261979263787,
+            5721.37428638452
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_27b_s00011": {
+      "population": "1000000 samples, seed [20000, 11]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.037418,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2426.381685516931,
+        "share": 0.542664
+      },
+      "lightest_design_K": 1490.7585994861581,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3207.107230367418,
+          "K_over_reference": 0.9322986134789006,
+          "share": 0.1,
+          "K_stretch": [
+            3207.103801434492,
+            3207.1106593040104
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 3708.118664077207,
+          "K_over_reference": 1.0779414721154672,
+          "share": 0.01,
+          "K_stretch": [
+            3708.0718718232993,
+            3708.1654569215875
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 4097.311912767107,
+          "K_over_reference": 1.1910790444090427,
+          "share": 0.001,
+          "K_stretch": [
+            4097.237127739841,
+            4097.38669915939
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_27b_s00012": {
+      "population": "1000000 samples, seed [20000, 12]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.427958,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3094.5560740630394,
+        "share": 0.549293
+      },
+      "lightest_design_K": 1874.8198858399317,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4100.32556692909,
+          "K_over_reference": 1.1919551066654333,
+          "share": 0.1,
+          "K_stretch": [
+            4100.324569420063,
+            4100.326564438362
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4747.384653882549,
+          "K_over_reference": 1.3800536784542294,
+          "share": 0.01,
+          "K_stretch": [
+            4747.36092827216,
+            4747.40837961151
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5248.2555434746755,
+          "K_over_reference": 1.5256556812426383,
+          "share": 0.001,
+          "K_stretch": [
+            5248.230835519911,
+            5248.280251545762
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_44b_s00000": {
+      "population": "1000000 samples, seed [20000, 0]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.005484,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2303.070715609759,
+        "share": 0.639754
+      },
+      "lightest_design_K": 1402.5990660140924,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 2959.9223858185387,
+          "K_over_reference": 0.8604425540170171,
+          "share": 0.1,
+          "K_stretch": [
+            2959.9182849437057,
+            2959.9264866990525
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 3352.612605092898,
+          "K_over_reference": 0.9745966875270052,
+          "share": 0.01,
+          "K_stretch": [
+            3352.61255842098,
+            3352.612651764816
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 3663.1578172548298,
+          "K_over_reference": 1.0648714585043109,
+          "share": 0.001,
+          "K_stretch": [
+            3663.1308674309225,
+            3663.184767277008
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_44b_s00001": {
+      "population": "1000000 samples, seed [20000, 1]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 3.7e-05,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 1974.2609689203962,
+        "share": 0.649545
+      },
+      "lightest_design_K": 1166.993629916812,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 2524.3713371211434,
+          "K_over_reference": 0.7338288770700998,
+          "share": 0.1,
+          "K_stretch": [
+            2524.370828407056,
+            2524.3718458353337
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 2850.6844665055382,
+          "K_over_reference": 0.8286873449144007,
+          "share": 0.01,
+          "K_stretch": [
+            2850.6809764256586,
+            2850.687956589691
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 3113.355409549504,
+          "K_over_reference": 0.9050451771946233,
+          "share": 0.001,
+          "K_stretch": [
+            3113.3513490368837,
+            3113.3594700674203
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_44b_s00004": {
+      "population": "1000000 samples, seed [20000, 4]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.0,
+        "has_feasible_design": false
+      },
+      "peak": {
+        "K": 1391.557602181106,
+        "share": 0.710209
+      },
+      "lightest_design_K": 908.261211419254,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 1752.3574791839126,
+          "K_over_reference": 0.5094062439488118,
+          "share": 0.1,
+          "K_stretch": [
+            1752.3546142449397,
+            1752.360344127569
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 1954.6829138612147,
+          "K_over_reference": 0.5682217772852368,
+          "share": 0.01,
+          "K_stretch": [
+            1954.680895987262,
+            1954.6849317372505
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 2116.141055569713,
+          "K_over_reference": 0.6151572835958468,
+          "share": 0.001,
+          "K_stretch": [
+            2116.0736858452888,
+            2116.208427438996
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": false
+    },
+    "eval_44b_s00005": {
+      "population": "1000000 samples, seed [20000, 5]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.125001,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 4233.737216008899,
+        "share": 0.683506
+      },
+      "lightest_design_K": 2462.544091334658,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 5366.130680921582,
+          "K_over_reference": 1.5599217095702274,
+          "share": 0.1,
+          "K_stretch": [
+            5366.128700495567,
+            5366.132661348328
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 6005.051503906017,
+          "K_over_reference": 1.7456545069494236,
+          "share": 0.01,
+          "K_stretch": [
+            6005.0272843652965,
+            6005.075723544421
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 6493.4669288358045,
+          "K_over_reference": 1.8876357351266875,
+          "share": 0.001,
+          "K_stretch": [
+            6493.361977772904,
+            6493.5718815950095
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "eval_44b_s00006": {
+      "population": "1000000 samples, seed [20000, 6]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.666458,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3500.078799822366,
+        "share": 0.673791
+      },
+      "lightest_design_K": 2034.5267892152274,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4439.194916464931,
+          "K_over_reference": 1.2904636385072474,
+          "share": 0.1,
+          "K_stretch": [
+            4439.192697967023,
+            4439.197134963948
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4954.608377737645,
+          "K_over_reference": 1.440293133063269,
+          "share": 0.01,
+          "K_stretch": [
+            4954.6060952156,
+            4954.610660260742
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5364.012508251098,
+          "K_over_reference": 1.5593059617009004,
+          "share": 0.001,
+          "K_stretch": [
+            5363.987239662691,
+            5364.03777695854
+          ],
+          "lightest_design_excluded": true
+        }
+      },
+      "showcase_eligible": true
+    },
+    "pilot_09b_s10000": {
+      "population": "exact enumeration",
+      "population_size": 15552,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.007844650205761318,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 1998.491739344866,
+        "share": 0.4428369341563786
+      },
+      "lightest_design_K": 1474.9888418843536,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 2905.728619677205,
+          "K_over_reference": 0.8446885522317457,
+          "share": 0.1000514403292181,
+          "K_stretch": [
+            2905.667333017084,
+            2905.7899076299914
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 3404.089813909895,
+          "K_over_reference": 0.9895609924156671,
+          "share": 0.010030864197530864,
+          "K_stretch": [
+            3403.7093365327546,
+            3404.470333817998
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 3672.782989568309,
+          "K_over_reference": 1.0676694737117176,
+          "share": 0.00102880658436214,
+          "K_stretch": [
+            3671.362975108061,
+            3674.2035532635623
+          ],
+          "lightest_design_excluded": true
+        }
+      }
+    },
+    "pilot_14b_s10000": {
+      "population": "1000000 samples, seed [20000, 10000]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.211271,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2736.025043970167,
+        "share": 0.487386
+      },
+      "lightest_design_K": 1746.5638472641997,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3768.0730012443837,
+          "K_over_reference": 1.0953700585012742,
+          "share": 0.1,
+          "K_stretch": [
+            3768.0686782430694,
+            3768.077324250658
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4552.946738298034,
+          "K_over_reference": 1.32353102857501,
+          "share": 0.01,
+          "K_stretch": [
+            4552.922772041726,
+            4552.970704680499
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5143.5832084168715,
+          "K_over_reference": 1.4952276768653696,
+          "share": 0.001,
+          "K_stretch": [
+            5143.322200853675,
+            5143.844229225389
+          ],
+          "lightest_design_excluded": true
+        }
+      }
+    },
+    "pilot_27b_s10000": {
+      "population": "1000000 samples, seed [20000, 10000]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.068958,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 2579.7412812257644,
+        "share": 0.616876
+      },
+      "lightest_design_K": 1584.9082334289767,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 3351.875948327448,
+          "K_over_reference": 0.9743825431184442,
+          "share": 0.1,
+          "K_stretch": [
+            3351.873941631396,
+            3351.877955024702
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 3839.5445548482626,
+          "K_over_reference": 1.1161466729210066,
+          "share": 0.01,
+          "K_stretch": [
+            3839.54296492318,
+            3839.546144774004
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 4240.417819516534,
+          "K_over_reference": 1.232679598696667,
+          "share": 0.001,
+          "K_stretch": [
+            4240.3835038199595,
+            4240.452135490812
+          ],
+          "lightest_design_excluded": true
+        }
+      }
+    },
+    "pilot_44b_s10000": {
+      "population": "1000000 samples, seed [20000, 10000]",
+      "population_size": 1000000,
+      "reference": {
+        "K": 3440.0,
+        "share": 0.602526,
+        "has_feasible_design": true
+      },
+      "peak": {
+        "K": 3332.633839165833,
+        "share": 0.619591
+      },
+      "lightest_design_K": 1968.1123560142923,
+      "levels": {
+        "easy": {
+          "level": 0.1,
+          "K": 4310.860002864804,
+          "K_over_reference": 1.253156977576978,
+          "share": 0.1,
+          "K_stretch": [
+            4310.8599475782885,
+            4310.860058151319
+          ],
+          "lightest_design_excluded": true
+        },
+        "medium": {
+          "level": 0.01,
+          "K": 4899.847742084566,
+          "K_over_reference": 1.4243743436292342,
+          "share": 0.01,
+          "K_stretch": [
+            4899.835600436081,
+            4899.859883763138
+          ],
+          "lightest_design_excluded": true
+        },
+        "hard": {
+          "level": 0.001,
+          "K": 5368.759345431937,
+          "K_over_reference": 1.5606858562302142,
+          "share": 0.001,
+          "K_stretch": [
+            5368.748798352216,
+            5368.7698925323775
+          ],
+          "lightest_design_excluded": true
+        }
+      }
+    }
+  }
+}

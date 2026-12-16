@@ -1,0 +1,147 @@
+{
+  "name": "eval_09b_s00004",
+  "notes": {
+    "inputs": "inputs/engineering_v1.json",
+    "units": "mm, N, MPa, g",
+    "role": "eval",
+    "family": "storey lattice, full base support, uniform top pressure (qfea/geometry.py)",
+    "grid_nodes": [
+      2,
+      3
+    ],
+    "seed": 4,
+    "tilt": 0.3,
+    "jitter": 0.1,
+    "screening": "axial stress (yield / 1.5) and pinned Johnson/Euler buckling (critical load / 1.5) at the design load",
+    "target_note": "Bone reference target only. Difficulty targets come from the target-selection rules (pending).",
+    "checks": {
+      "bars": 9,
+      "joints": 6,
+      "condition_number": 11.252915243961972,
+      "min_angle_deg": 43.30414434593797,
+      "min_force_share": 0.11620579445715873,
+      "size_choices": 30,
+      "length_range_mm": [
+        5.129278941995836,
+        7.692307692307692
+      ],
+      "min_L_over_d": 6.411598677494795,
+      "log10_valid_designs": 4.566602457407099,
+      "K_range_N_per_mm": [
+        2441.9381826728018,
+        6099.518101490394
+      ],
+      "reference_target_in_range": true
+    }
+  },
+  "truss": {
+    "name": "eval_09b_s00004",
+    "nodes": [
+      [
+        -5.0,
+        0.0
+      ],
+      [
+        2.6923076923,
+        0.0
+      ],
+      [
+        -2.0106829145,
+        5.0113275528
+      ],
+      [
+        5.0,
+        4.5808360239
+      ],
+      [
+        -4.8348371815,
+        10.0
+      ],
+      [
+        2.5022870529,
+        10.0
+      ]
+    ],
+    "bars": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "supports": {
+      "0": [
+        true,
+        true
+      ],
+      "1": [
+        false,
+        true
+      ]
+    },
+    "loads": {
+      "4": [
+        0.0,
+        -51.6
+      ],
+      "5": [
+        0.0,
+        -51.6
+      ]
+    },
+    "E": 110000.0,
+    "rho": 0.00443
+  },
+  "catalogue": {
+    "diameters": [
+      0.4,
+      0.5,
+      0.6,
+      0.8
+    ]
+  },
+  "material": {
+    "name": "Ti-6Al-4V ELI, laser powder bed fusion",
+    "E": 110000.0,
+    "rho": 0.00443,
+    "sigma_allow": 506.6666666666667,
+    "buckling_k": 1.0,
+    "buckling_fos": 1.5,
+    "sigma_yield": 760.0
+  },
+  "target": {
+    "K": 3440.0,
+    "tol": 0.1
+  }
+}

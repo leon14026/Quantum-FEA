@@ -1,0 +1,21 @@
+{
+  "name": "triangle",
+  "notes": {
+    "purpose": "Hand-checkable regression test from EXPERIMENT_PROTOCOL.md",
+    "units": "nondimensional (E = rho = 1, unit load)",
+    "bar_order": "base, left, right",
+    "screening": "none"
+  },
+  "truss": {
+    "name": "triangle",
+    "nodes": [[-1, 0], [1, 0], [0, 1]],
+    "bars": [[0, 1], [0, 2], [1, 2]],
+    "supports": {"0": [true, true], "1": [false, true]},
+    "load_node": 2,
+    "load": [0, -1],
+    "E": 1.0,
+    "rho": 1.0
+  },
+  "catalogue": {"areas": [1, 2, 4]},
+  "target": {"K": 1.0, "tol": 0.10}
+}
