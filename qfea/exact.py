@@ -197,7 +197,11 @@ def _milp_once(inst: Instance, solver: str, time_limit, cuts, decode_hook) -> di
         for d in cuts:  # no-good cut: exclude a design that failed independent validation
             prob += pulp.lpSum(x[i, int(k)] for i, k in enumerate(d)) <= len(d) - 1
         # PuLP 4 ships CBC as the optional `pulp[cbc]` extra, run through COIN_CMD.
-        kwargs = {"msg": False, "gapRel": 0.0}
+        # "increment 0": by default CBC prunes nodes that cannot beat the incumbent by its
+        # objective cutoff increment. Masses here differ by as little as ~1e-5 (absolute units),
+        # and with the default increment CBC returned the second-lightest design of the 44-bar
+        # easy pilot as optimal with a reported gap of 6e-14 (found in the timing pilot, Dec 2026).
+        kwargs = {"msg": False, "gapRel": 0.0, "options": ["increment 0"]}
         if time_limit:
             kwargs["timeLimit"] = time_limit
         stats = prob.solve(pulp.getSolver("COIN_CMD", **kwargs))

@@ -1,0 +1,495 @@
+{
+ "version": "1.0-rc1",
+ "status": "PROPOSED - not frozen. Prepared for independent review and owner approval. Values marked 'proposed' or listed under open_decisions are not yet agreed.",
+ "prepared": "2026-12-16",
+ "supersedes": null,
+ "engineering_model": {
+  "frozen": true,
+  "inputs": "inputs/engineering_v1.json",
+  "scope": "SCOPE.md",
+  "plan": "PLAN.md#engineering-model",
+  "note": "Unchanged by this configuration."
+ },
+ "instances": {
+  "evaluation_cases": [
+   "eval_09b_s00000",
+   "eval_09b_s00001",
+   "eval_09b_s00002",
+   "eval_09b_s00003",
+   "eval_09b_s00004",
+   "eval_14b_s00000",
+   "eval_14b_s00001",
+   "eval_14b_s00003",
+   "eval_14b_s00006",
+   "eval_14b_s00007",
+   "eval_27b_s00006",
+   "eval_27b_s00007",
+   "eval_27b_s00009",
+   "eval_27b_s00011",
+   "eval_27b_s00012",
+   "eval_44b_s00000",
+   "eval_44b_s00001",
+   "eval_44b_s00004",
+   "eval_44b_s00005",
+   "eval_44b_s00006"
+  ],
+  "pilot_cases": [
+   "pilot_09b_s10000",
+   "pilot_14b_s10000",
+   "pilot_27b_s10000",
+   "pilot_44b_s10000"
+  ],
+  "levels": [
+   "easy",
+   "medium",
+   "hard"
+  ],
+  "targets_file": "cases/targets.json",
+  "band_tolerance": 0.1,
+  "bone_showcase_cases": [
+   "eval_09b_s00000",
+   "eval_09b_s00001",
+   "eval_09b_s00002",
+   "eval_09b_s00003",
+   "eval_09b_s00004",
+   "eval_14b_s00001",
+   "eval_14b_s00003",
+   "eval_14b_s00006",
+   "eval_14b_s00007",
+   "eval_27b_s00006",
+   "eval_27b_s00007",
+   "eval_27b_s00009",
+   "eval_27b_s00011",
+   "eval_27b_s00012",
+   "eval_44b_s00000",
+   "eval_44b_s00001",
+   "eval_44b_s00005",
+   "eval_44b_s00006"
+  ],
+  "sensitivity_subset": {
+   "rule": "proposed: the first evaluation geometry of each size (lowest accepted seed) at all three levels, fixed before any evaluation run",
+   "cases": [
+    "eval_09b_s00000",
+    "eval_14b_s00000",
+    "eval_27b_s00006",
+    "eval_44b_s00000"
+   ],
+   "instances": 12
+  },
+  "geometry_rules": "EXPERIMENT_PROTOCOL.md#geometry-generation",
+  "target_rules": "EXPERIMENT_PROTOCOL.md#target-selection"
+ },
+ "formulations": {
+  "kinds": [
+   "Q1",
+   "Q2",
+   "Q3c",
+   "Q4"
+  ],
+  "objective": "m/m_ref + lam_one * sum_i (sum_k x_ik - 1)^2 + lam_target * R",
+  "m_ref": "heaviest admissible design of the instance",
+  "Q2": {
+   "target_weight": "half the calibrated Q4-equivalent weight (protocol's matched comparison)",
+   "slack_bits": "precision rule",
+   "note": "On every pilot cell of the calibration grid, matched Q2 and Q4 have the same certified minimum (docs/threshold-sensitivity.md)"
+  },
+  "Q4": {
+   "slack_bits": "precision rule"
+  },
+  "Q3c": {
+   "centre": "calibrated on pilots from the grid in calibration.q3_centre_fractions"
+  },
+  "controls": {
+   "Q3a": "centre 1: must equal Q1 at matched weights (energy check, no sampling needed)",
+   "Q3b": "band midpoint (l+u)/2, sampled on the sensitivity subset"
+  },
+  "lam_one_rule": "lam_one = kappa * U_ref, where U_ref is the encoded objective of the all-thickest (heaviest) admissible design. Every invalid assignment then costs more than that valid design, so no invalid state is a minimum. kappa from calibration.kappa_grid. Implemented as qfea.qubo.lam_one_by_rule.",
+  "slack_precision": {
+   "rule": "smallest B with lam * Delta^2 / 4 (Q4) or lam_Q2 * Delta^2 / 2 (Q2) <= 0.1 g, Delta = (u - l)/(2^B - 1)",
+   "g": 0.001,
+   "g_status": "proposed; see docs/threshold-sensitivity.md",
+   "max_bits": 16,
+   "if_rule_exceeds_max_bits": "use max_bits and flag the instance",
+   "per_instance_check": "proposed: flag (never drop) any instance where the rule's worst ranking bias 0.1*g*m_ref exceeds a tenth of the smallest success threshold, 0.0005*m_opt; holds on every pilot with margin 2.0-4.5x"
+  }
+ },
+ "solvers": {
+  "SA": {
+   "package": "dwave-samplers==1.9.0",
+   "num_reads": 100,
+   "num_sweeps": 1000,
+   "beta_range": "library default (derived from the model's coefficients); the used range is recorded per run",
+   "beta_schedule_type": "geometric (library default)",
+   "threads": 1
+  },
+  "SQA": {
+   "package": "openjij==0.13.0",
+   "num_reads": 100,
+   "num_sweeps": 1000,
+   "trotter": 8,
+   "num_threads": 1,
+   "schedule": "library default (beta, gamma); recorded per run"
+  },
+  "random_sampling": {
+   "status": "not yet implemented",
+   "definition": "proposed: 100,000 uniformly random valid designs per run (each bar's size uniform over its admissible sizes), scored by exact feasibility and mass; best feasible design reported",
+   "budget_basis": "decision needed (open_decisions): 100,000 designs per run succeeds at 1% with probability > 99.8% on all 9-bar pilots and essentially never at 27-44 bars. Recommended: report both 100 (read-matched) and 100,000 designs, exploratory"
+  },
+  "local_search": {
+   "status": "not yet implemented",
+   "definition": "proposed: 100 restarts from random valid designs; each restart does steepest single-bar size moves on (mass/m_ref + infeasibility distance penalty) until no move improves; best feasible design over restarts reported",
+   "budget_basis": "proposed: 100 restarts, matched to the annealers' 100 reads"
+  },
+  "fallback_sb": "Simulated bifurcation only if the protocol's fallback ladder reaches step 4 (not expected; see docs/computational-budget.md)"
+ },
+ "seeds": {
+  "derivation": "uint32 from numpy.random.SeedSequence([stream_base, case_index, level_index, method_index, replicate]).generate_state(1)[0]",
+  "streams": {
+   "evaluation_geometries": "0, 1, 2, ... (used)",
+   "pilot_geometries": "10000+ (used)",
+   "target_sampling": "[20000, geometry seed] (used)",
+   "main_experiment": 30000,
+   "calibration": 40000,
+   "sensitivity_and_sweeps": 50000,
+   "noise_draws": 60000,
+   "embedding": 70000,
+   "bootstrap": 80000,
+   "timing_pilot": "90000+ (used)"
+  },
+  "replicates_per_instance_method": 30,
+  "pairing": "replicate r of every method on an instance is analysed as a pair"
+ },
+ "calibration": {
+  "instances": "the 4 pilot geometries x 3 levels = 12 pilot instances; never evaluation cases",
+  "equal_budget": "every formulation x solver gets the same number of configurations and runs",
+  "lam_target_grid": [
+   10,
+   31.6,
+   100,
+   316,
+   1000,
+   3160,
+   10000,
+   31600,
+   100000
+  ],
+  "kappa_grid": [
+   1.5,
+   4.0
+  ],
+  "q3_centre_fractions": [
+   0.5,
+   0.75
+  ],
+  "q3_note": "Q3c uses kappa = 1.5 and calibrates its centre c = l + f (u - l) over q3_centre_fractions instead, keeping 18 configurations like the others",
+  "configurations_per_formulation_solver": 18,
+  "seeds_per_configuration_instance": 10,
+  "selection_criterion": "highest mean over the 12 pilot instances of the per-run near-optimal success rate at the primary threshold; ties to the smaller lam_target, then smaller kappa (or f)",
+  "scope_of_choice": "one configuration per formulation x solver for all sizes (global); per-size optima recorded only as diagnostics",
+  "slack_bits": "not tuned: fixed by the precision rule from the chosen lam_target",
+  "schedule": "not tuned: reads and sweeps fixed per solver (see solvers)",
+  "notes": [
+   "the selection criterion pools 12 pilot instances whose 1% success sets differ by four orders of magnitude; alternatives in open_decisions",
+   "pilot weights needed span 27-58,820; the grid's 1e5 only just covers the hardest pilot. Each evaluation instance's weight needed is reported against the calibrated lam after the freeze",
+   "pilot ground states at the grid weights (unique minimizers in all 540 pilot models, ties enumerated): a minimizer within 1% of the optimum in 0/108 Q1 cells, 0/108 Q3 cells at f = 0.5 and 1/108 at f = 0.75, and 59/108 Q4 and Q2 cells; the Q3c centre grid bounds Q3c (open_decisions)"
+  ]
+ },
+ "metrics": {
+  "run_result": "a run's result is its lightest verified-feasible read (exact feasibility and mass); a run with no feasible read has no result",
+  "primary": {
+   "name": "near-optimal success",
+   "definition": "run result exists and (m - m_opt)/m_opt <= 0.01",
+   "threshold": 0.01,
+   "status": "proposed",
+   "reporting": "success rates are reported per size and level, never pooled across sizes as a headline; paired contrasts are averaged over instances (pre-registered estimand) and also reported per size"
+  },
+  "secondary": [
+   {
+    "name": "near-optimal success at 0.5% and 2%",
+    "thresholds": [
+     0.005,
+     0.02
+    ]
+   },
+   {
+    "name": "exact-optimum success",
+    "definition": "mass within 1e-9 relative of m_opt"
+   },
+   {
+    "name": "per-read one-hot validity rate"
+   },
+   {
+    "name": "per-read feasibility rate"
+   },
+   {
+    "name": "mass gap of the run result (distribution)"
+   },
+   {
+    "name": "relative stiffness error |K/K* - 1| of valid reads"
+   },
+   {
+    "name": "lowest-energy read: feasibility and mass gap (pure-QUBO selection)"
+   },
+   {
+    "name": "energy above the certified encoded-model minimum, where certified"
+   },
+   {
+    "name": "wall time per run (sampling, and end-to-end)"
+   },
+   {
+    "name": "encoded-minimum mass gap and feasibility",
+    "definition": "per distinct model: every design tying with the certified minimum (within 1e-9) is enumerated by repeated MIQP solves with no-good cuts until the next design is more than 1e-7 above E*; designs between are near ties. Ground class per threshold: all minimizers succeed / no minimizer succeeds / mixed / unresolved (incomplete enumeration, or a near tie that would change the class) (qfea.verify.encoded_minimizers, qfea.attribution.model_ground_class). Ground-state claims also need a full-binary-model proof: the penalty bound lam_one - E* > 1e-7 (every invalid state costs at least lam_one), or else a separate certificate (Gurobi lower bound over invalid states, qfea.verify.invalid_state_bound); without one the ground class, ground-state hit and success source are unresolved, while feasible-read success is still scored. All 540 pilot models pass the penalty bound (minimum margin 0.525, minimum lam_one/E* = 1.5)"
+   },
+   {
+    "name": "ground-state hit rate",
+    "definition": "share of runs whose lowest observed energy is within 1e-9 (absolute) of the certified ground energy E* of the model sampled; the lowest observed energy of a run can itself be an excited state"
+   },
+   {
+    "name": "success source",
+    "definition": "for each successful run: 'ground-state read' if the run result's energy is within 1e-9 of E*, otherwise 'excited read', whether or not it is the run's lowest observed energy (qfea.attribution.classify_run)"
+   },
+   {
+    "name": "success-set size",
+    "definition": "per instance and threshold: number of feasible designs within the threshold (exact count or certified lower bound)"
+   },
+   {
+    "name": "lowest observed energy gap",
+    "definition": "per run: lowest observed energy minus E*, kept separate from the run result's energy gap"
+   }
+  ]
+ },
+ "statistics": {
+  "unit_of_analysis": "geometry: 20 clusters, 5 per size; the 3 targets of a geometry are nested in it and never resampled separately",
+  "per_instance_estimate": "paired difference d = mean over the 30 replicates r of success_A[r] - success_B[r] (replicate r of both methods is one pair; a run with no result counts as a failure)",
+  "estimand": "mean paired difference over resolved instances, D = sum_g S_g / sum_g n_g, with S_g the sum of a geometry's resolved differences and n_g their number",
+  "unresolved_targets": "weight 0 (listed, never imputed); every resolved target weight 1. A geometry with no resolved target stays in the resampling frame with S_g = n_g = 0. An instance is unresolved when its engineering optimum is unresolved, or, for a contrast that uses attribution, when either model's ground class is 'unresolved'",
+  "contrasts_primary": [
+   "within SA: Q4 - Q1, Q2 - Q4, Q3c - Q1",
+   "within SQA: Q4 - Q1, Q2 - Q4, Q3c - Q1"
+  ],
+  "test": "two-sided cluster sign-flip test per contrast: under the null that the method labels are exchangeable within each geometry, each S_g is symmetric about 0; p = share of all 2^20 sign patterns of (S_1..S_20) with |D| >= |D_observed|, enumerated exactly (qfea.stats.sign_flip_pvalue)",
+  "primary_family_correction": "Holm step-down over the 6 primary contrasts, alpha = 0.05 (qfea.stats.holm)",
+  "interval_method": "stratified cluster bootstrap: within each size draw 5 of the 5 geometry IDs with replacement, carrying all their targets, both methods and all replicates together; 95% percentile interval, 10,000 resamples, seed SeedSequence([80000, contrast index]) (qfea.stats.bootstrap)",
+  "synthetic_checks": "tests/test_stats.py: resamples keep whole geometries, 5 per size, every target, method and replicate, and every A-B pair; unresolved targets have no influence; sign-flip p-values match brute force; geometry resampling is wider than target resampling when targets are correlated",
+  "strata_reported": [
+   "size",
+   "level"
+  ],
+  "per_size_note": "per-size estimates use the same bootstrap within one size (5 geometries, 126 distinct resamples) and are descriptive",
+  "exploratory": "everything else, including SA vs SQA and random sampling / local search comparisons, labelled exploratory",
+  "no_quantum_advantage_claims": true
+ },
+ "treatment": {
+  "infeasible_reads": "count as failures; included in every denominator",
+  "invalid_one_hot_reads": "count as failures; no repair in any primary analysis",
+  "unresolved_engineering_optimum": "Gurobi and CBC (objective cutoff increment 0) must both certify and agree to 1e-12 relative mass; otherwise mark the instance unresolved, exclude it from success metrics and report it. Time limit 1 h per backend",
+  "unresolved_encoded_minimum": "unperturbed models: certified by convex MIQP with tie enumeration (expected always to resolve); perturbed models only at 9 bars by Gurobi BQP with a time limit, solved once per distinct model. Attribution needs the model's ground class: formulation-limited only if no certified minimizer succeeds and the tie set is complete; solver-attributable only if some certified minimizer succeeds and the run failed; otherwise unresolved (EXPERIMENT_PROTOCOL.md Evaluation item 2), never imputed. A minimum certified on valid one-hot designs only (no full-model proof) leaves every ground-state diagnostic unresolved",
+  "mass_ties": "relative 1e-9",
+  "infeasible_encoded_minimum": "a certified minimum that is infeasible is reported as an encoding property of that model; runs on it are still scored by the run-result rule"
+ },
+ "runtime_measurement": {
+  "method": "as scripts/timing_pilot.py: single-threaded samplers, perf_counter wall time per stage, process CPU time for the sampler call",
+  "recorded_per_run": [
+   "model conversion",
+   "sampler call",
+   "collection",
+   "decode and validation",
+   "end-to-end"
+  ],
+  "one_time_costs": "imports and first-call overhead measured separately, not attributed to runs",
+  "use": "descriptive only; not a primary comparison across solver implementations",
+  "run_order": "within each instance, runs of all methods are interleaved in a seeded random order (seed stream main_experiment); runtime is compared only within a session",
+  "drift": "between-session variation up to 1.5x was measured on the timing machine; load average is recorded at the start and end of each batch"
+ },
+ "reproducibility": {
+  "pinned_packages": "requirements.txt (includes minorminer, dwave-networkx and matplotlib for the timing pilot and figures)",
+  "record_per_result_file": [
+   "config version and SHA-256 of this file",
+   "git commit",
+   "hardware and package versions",
+   "seeds"
+  ],
+  "raw_samples": "store every read (bit-packed) for every run",
+  "exact_reference_backends": "Gurobi (free size-limited licence) and CBC; CBC alone reproduces engineering references"
+ },
+ "experiments": {
+  "core": {
+   "instances": 60,
+   "replicates": 30,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4,
+   "controls": 2
+  },
+  "showcase": {
+   "instances": 18,
+   "replicates": 30,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 1
+  },
+  "calibration": {
+   "instances": 12,
+   "configurations": 18,
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4
+  },
+  "penalty_sensitivity": {
+   "instances": 12,
+   "multipliers": [
+    0.25,
+    0.5,
+    2,
+    4
+   ],
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4
+  },
+  "slack_precision_sweep": {
+   "instances": 12,
+   "bit_offsets": [
+    -4,
+    -2,
+    2
+   ],
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 2
+  },
+  "band_tolerance_sensitivity": {
+   "instances": 12,
+   "tolerances": [
+    0.05,
+    0.2
+   ],
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4
+  },
+  "q3_controls": {
+   "instances": 12,
+   "variants": [
+    "Q3b"
+   ],
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ]
+  },
+  "schedule_check": {
+   "instances": 12,
+   "sweeps": [
+    4000
+   ],
+   "seeds": 10,
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4
+  },
+  "quantization_noise": {
+   "instances": 12,
+   "settings": {
+    "quantization_bits": [
+     4,
+     6,
+     8
+    ],
+    "additive_noise": [
+     0.01,
+     0.02,
+     0.05
+    ],
+    "relative_noise": [
+     0.01,
+     0.02,
+     0.05
+    ]
+   },
+   "deterministic_settings": [
+    "quantization_bits"
+   ],
+   "stochastic_settings": [
+    "additive_noise",
+    "relative_noise"
+   ],
+   "common_scaling": "c_max = largest absolute linear or quadratic coefficient of the model; the constant offset is unchanged (qfea.perturb)",
+   "quantization": "deterministic: c -> c_max * rint(c / c_max * L) / L with L = 2^(b-1) - 1 levels per sign; one model per setting",
+   "additive_noise": "stochastic: c -> c + sigma * c_max * N(0,1), independent per coefficient",
+   "relative_noise": "stochastic: c -> c * (1 + sigma * N(0,1)), independent per coefficient",
+   "noise_draws_per_setting": 3,
+   "sampling_seeds_per_draw": 5,
+   "sampling_seeds_per_deterministic_setting": 15,
+   "distinct_models_per_instance_formulation": 21,
+   "runs_per_instance_formulation_sampler": 135,
+   "seeds": "noise draw: SeedSequence([60000, case, level, formulation, setting, draw]); sampling: SeedSequence([50000, case, level, method, setting, draw, k])",
+   "annealers": [
+    "SA",
+    "SQA"
+   ],
+   "formulations": 4,
+   "clean_controls": "the core runs on the same 12 instances",
+   "exact_resolves": "9-bar sensitivity instances only: 3 levels x 4 formulations x 21 distinct models = 252 Gurobi BQP solves (was 324 when the three quantization draws were counted as distinct), cached by model key (SHA-256 of the canonical coefficients, qfea.perturb.model_key) so a repeated model is solved once; time limit in open_decisions",
+   "exact_solves_9_bar": 252,
+   "noise_scale": "decision needed (open_decisions): additive noise relative to the largest coefficient swamps the mass terms when lam_target is large"
+  },
+  "embedding": {
+   "graphs": [
+    "pegasus_graph(16)",
+    "zephyr_graph(12, t=4)"
+   ],
+   "clique_embeddings": "every distinct model size (deterministic busclique)",
+   "heuristic_embeddings": {
+    "instances": 12,
+    "formulations": 4,
+    "seeds": 3,
+    "timeout_seconds": 60
+   }
+  },
+  "exact_references": {
+   "engineering_optima": "60 core + 18 showcase + band-tolerance variants (12 x 2); Gurobi and CBC must agree (treatment.unresolved_engineering_optimum)",
+   "weight_needed": "same instances as engineering optima, plus +-0.1% target shifts",
+   "encoded_minima": "every distinct unperturbed model run in any experiment (core, showcase, calibration, penalty sensitivity, slack sweep, band variants, Q3b): convex MIQP, qfea.verify.encoded_minimum_miqp, one Gurobi thread"
+  }
+ },
+ "budget": {
+  "report": "docs/computational-budget.md",
+  "machine_readable": "results/timing/budget.json",
+  "fallback_ladder": "EXPERIMENT_PROTOCOL.md#run-budget-and-fallbacks"
+ },
+ "open_decisions": [
+  "g = 0.001 (recommended: keep; docs/threshold-sensitivity.md)",
+  "primary success threshold 1% with 0.5%, 2% and exact-optimum secondary (recommended: keep; report per size)",
+  "random-sampling budget: 100 and/or 100,000 designs per run (recommended: both, exploratory)",
+  "local search definition and budget (not implemented)",
+  "run result = lightest verified-feasible read (versus lowest-energy read); both reported",
+  "calibration selection criterion: pooled mean success over 12 pilots, or per-size ranks/means",
+  "calibration grids: lam_target upper bound, kappa grid, Q3c centre fractions (currently up to 0.75)",
+  "reads and sweeps fixed at 100 x 1000 for both annealers; SQA Trotter fixed at 8",
+  "noise scale for the perturbation experiments; sensitivity subset and replicate counts",
+  "time limit for the 252 exact solves of perturbed 9-bar models, and how unresolved results are reported",
+  "statistical contrasts, Holm family, sign-flip test and geometry bootstrap settings",
+  "execution platform (docs/computational-budget.md)"
+ ],
+ "review_notes": "docs/protocol-freeze-proposal.md"
+}

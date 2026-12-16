@@ -40,3 +40,17 @@ def test_milp_matches_enumeration(path, solver):
     assert res["certified"], res
     assert res["design"] in ref["lightest_feasible"]
     assert res["objective"] == pytest.approx(ref["lightest_mass"], rel=1e-9)
+
+
+@pytest.mark.parametrize("size", [9, 14, 27, 44])
+def test_cbc_matches_gurobi_on_every_pilot_target(size):
+    """Regression: with CBC's default objective cutoff increment, the 44-bar easy pilot came back
+    from CBC 0.021% heavier than the true optimum, reported optimal (gap 6e-14). Both backends
+    must now return the same mass on every pilot instance."""
+    from qfea.timing import load_pilot
+
+    for level in ("easy", "medium", "hard"):
+        inst = load_pilot(size, level)
+        cbc, grb = milp_lightest(inst, "cbc"), milp_lightest(inst, "gurobi")
+        assert cbc["certified"] and grb["certified"]
+        assert inst.mass(cbc["design"]) == pytest.approx(inst.mass(grb["design"]), rel=1e-12), (size, level)
