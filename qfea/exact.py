@@ -55,23 +55,73 @@ MASS_RTOL = 1e-9  # solver objective vs mass recomputed from the decoded design
 MAX_CUTS = 50  # designs a backend may return that fail independent validation before giving up
 
 
+def _plain(v):
+    """A JSON-safe copy of one raw design entry, for the record of what a backend returned."""
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        return float(v)
+    return repr(v)
+
+
+def _entry_problem(v, n_sizes: int) -> str | None:
+    """Why a raw design entry is not a usable catalogue index, or None if it is one.
+    Integers only (Python or NumPy); booleans, floats (even 1.0) and anything else are refused."""
+    if isinstance(v, (bool, np.bool_)):
+        return "boolean, not an index"
+    if not isinstance(v, (int, np.integer)):
+        return f"not an integer ({type(v).__name__})"
+    if not 0 <= int(v) < n_sizes:
+        return f"index out of range 0..{n_sizes - 1}"
+    return None
+
+
+def _invalid(out: dict, reason: str) -> dict:
+    out["reasons"].append(reason)
+    out.update({"valid": False, "feasible": False, "cuttable": False})
+    return out
+
+
 def validate_design(inst: Instance, design, objective: float | None = None) -> dict:
     """Recompute a decoded design independently of the solver.
 
-    Checks one admissible size per bar, recomputes mass, normalized deflection z and stiffness,
-    records the margins to both band edges (negative = outside), and compares the solver's
-    objective with the recomputed mass. Feasibility here is the exact band test l <= z <= u in
-    floating point, with no solver tolerance.
+    First the raw design is checked without touching the model: it must be a sequence with one
+    entry per bar, each entry an integer catalogue index (Python or NumPy integer, not a boolean
+    or float) in range and admissible for its bar. A design that fails returns a structured
+    invalid result at once, with the offending entries listed, and is never certified or cut.
+
+    Only then are mass, normalized deflection z and stiffness recomputed, the margins to both
+    band edges recorded (negative = outside), and the solver's objective compared with the
+    recomputed mass. Feasibility is the exact band test l <= z <= u in floating point, with no
+    solver tolerance. "cuttable" is true only for an otherwise valid design whose sole failure is
+    the band test: the one case a no-good cut and re-solve may repair.
     """
-    d = tuple(int(k) for k in design)
-    out = {"design": list(d), "reasons": []}
-    if len(d) != inst.truss.n_bars:
-        out["reasons"].append(f"design has {len(d)} entries for {inst.truss.n_bars} bars")
-        out["valid"] = False
-        return out
-    bad = [i for i, k in enumerate(d) if k not in set(int(a) for a in inst.admissible[i])]
+    out: dict = {"reasons": []}
+    try:
+        raw = list(design)
+    except TypeError:
+        out["design"] = _plain(design)
+        return _invalid(out, "design is not a sequence")
+    out["design"] = [_plain(v) for v in raw]
+    n = inst.truss.n_bars
+    if len(raw) != n:
+        return _invalid(out, f"design has {len(raw)} entries for {n} bars")
+    n_sizes = len(inst.areas)
+    bad = []
+    for i, v in enumerate(raw):
+        problem = _entry_problem(v, n_sizes)
+        if problem is None and int(v) not in set(int(a) for a in inst.admissible[i]):
+            problem = "size excluded by screening for this bar"
+        if problem:
+            bad.append({"bar": i, "value": _plain(v), "problem": problem})
     if bad:
-        out["reasons"].append(f"inadmissible size on bars {bad}")
+        out["bad_entries"] = bad
+        return _invalid(out, f"invalid or inadmissible size on bars {[b['bar'] for b in bad]}")
+
+    d = tuple(int(v) for v in raw)
+    out["design"] = list(d)
     z = inst.z(d)
     out.update({
         "mass": inst.mass(d),
@@ -84,21 +134,32 @@ def validate_design(inst: Instance, design, objective: float | None = None) -> d
     if not out["feasible"]:
         out["reasons"].append("outside the stiffness band")
     if objective is not None:
-        out["objective_error"] = abs(objective - out["mass"]) / max(1.0, abs(out["mass"]))
-        if out["objective_error"] > MASS_RTOL:
-            out["reasons"].append("solver objective disagrees with the recomputed mass")
+        try:
+            obj = float(objective)
+        except (TypeError, ValueError):
+            obj = float("nan")
+        if not np.isfinite(obj):
+            out["reasons"].append("solver objective is not a finite number")
+        else:
+            out["objective_error"] = abs(obj - out["mass"]) / max(1.0, abs(out["mass"]))
+            if out["objective_error"] > MASS_RTOL:
+                out["reasons"].append("solver objective disagrees with the recomputed mass")
     out["valid"] = not out["reasons"]
+    out["cuttable"] = out["reasons"] == ["outside the stiffness band"]
     return out
 
 
 def milp_lightest(inst: Instance, solver: str = "cbc", time_limit: float | None = None, _decode_hook=None) -> dict:
     """Minimum-mass design in the stiffness band. solver: 'cbc' (PuLP) or 'gurobi'.
 
-    The decoded design is validated independently (validate_design). A design the backend
-    accepted within its tolerances but that fails the exact band test is recorded under
-    "rejected", excluded with a no-good cut, and the model is re-solved. "certified" needs a
-    gap of at most CERT_GAP and a valid decoded design whose mass matches the objective.
-    _decode_hook (tests only) may alter the decoded design to simulate a bad backend answer.
+    The decoded design is validated independently (validate_design). An otherwise valid design
+    whose only failure is the exact band test (one the backend accepted within its tolerance) is
+    recorded under "rejected", excluded with a no-good cut, and the model is re-solved. Any
+    other failure, including a malformed design, stops the loop and leaves the result
+    uncertified; a malformed design is kept only in the record ("design" becomes None).
+    "certified" needs a gap of at most CERT_GAP and a valid decoded design whose mass matches
+    the objective. _decode_hook (tests only) may alter the decoded design to simulate a bad
+    backend answer.
     """
     res = _milp_once(inst, solver, time_limit, cuts=[], decode_hook=_decode_hook)
     rejected = []
@@ -108,9 +169,12 @@ def milp_lightest(inst: Instance, solver: str = "cbc", time_limit: float | None 
         if v["valid"]:
             break
         rejected.append(v)
-        if v["reasons"] != ["outside the stiffness band"] or len(rejected) >= MAX_CUTS:
+        if "bad_entries" in v or "mass" not in v:
+            res["design"] = None  # malformed: never usable downstream
+        if not v["cuttable"] or len(rejected) >= MAX_CUTS:
             break  # not a pure band-tolerance artefact a cut can fix, or too many: leave uncertified
-        res = _milp_once(inst, solver, time_limit, cuts=[r["design"] for r in rejected], decode_hook=_decode_hook)
+        cuts = [r["design"] for r in rejected if r["cuttable"]]
+        res = _milp_once(inst, solver, time_limit, cuts=cuts, decode_hook=_decode_hook)
     res["rejected"] = rejected
     ok = res["design"] is not None and res.get("validation", {}).get("valid", False)
     res["certified"] = bool(res.pop("gap_ok") and ok)

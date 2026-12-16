@@ -84,6 +84,7 @@ def test_tolerance_accepted_design_just_outside_is_cut_and_resolved(solver):
     assert not inst.feasible(thin)
     r = milp_lightest(inst, solver)
     assert [x["design"] for x in r["rejected"]] == [list(thin)]
+    assert all(x["cuttable"] for x in r["rejected"])  # only band-only failures are cut
     assert r["certified"] and r["objective"] == pytest.approx(enumerate_all(inst)["lightest_mass"], rel=1e-12)
 
 
@@ -102,3 +103,78 @@ def test_feasibility_check_is_three_way():
     assert has_feasible_design(far) is False
     with pytest.raises(RuntimeError, match="unresolved"):
         has_feasible_design(inst, time_limit=0.0)  # interrupted before any witness
+
+
+# ---------------------------------------------------------------------- malformed designs
+def _base():
+    inst = load_instance(PILOT9)
+    d = tuple(milp_lightest(inst, "gurobi")["design"])
+    excl = next(((i, k) for i, a in enumerate(inst.admissible)
+                 for k in range(len(inst.areas)) if k not in set(int(x) for x in a)), None)
+    return inst, d, excl
+
+
+def _malformed(kind, inst, d, excl):
+    """(design, bar flagged or None for whole-design problems)."""
+    one = lambda bar, v: tuple(v if i == bar else k for i, k in enumerate(d))  # noqa: E731
+    return {
+        "fractional": (one(0, 0.9), 0),  # int(0.9) would silently become 0
+        "integral float": (one(1, float(d[1])), 1),
+        "negative": (one(2, -1), 2),
+        "out of range": (one(3, len(inst.areas)), 3),
+        "excluded by screening": (one(excl[0], excl[1]), excl[0]) if excl else (None, None),
+        "boolean": (one(4, True), 4),
+        "numpy boolean": (one(5, np.bool_(True)), 5),
+        "string": (one(6, "1"), 6),
+        "none entry": (one(7, None), 7),
+        "too short": (d[:-1], None),
+        "too long": (d + (d[0],), None),
+        "not a sequence": (5, None),
+    }[kind]
+
+
+KINDS = ["fractional", "integral float", "negative", "out of range", "excluded by screening", "boolean",
+         "numpy boolean", "string", "none entry", "too short", "too long", "not a sequence"]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_malformed_design_is_refused_before_any_model_indexing(kind):
+    inst, d, excl = _base()
+    design, bar = _malformed(kind, inst, d, excl)
+    if design is None:
+        pytest.skip("no screened-out size on this pilot")
+    v = validate_design(inst, design, objective=inst.mass(d))
+    assert v["valid"] is False and v["cuttable"] is False and v["feasible"] is False
+    assert "mass" not in v and "z" not in v  # nothing was computed from it
+    if bar is not None:
+        assert [b["bar"] for b in v["bad_entries"]] == [bar]
+    import json
+    json.dumps(v)  # the record stays serializable
+
+
+@pytest.mark.parametrize("cast", [lambda d: np.array(d, dtype=np.int64), lambda d: [np.int32(k) for k in d],
+                                  lambda d: list(np.array(d, dtype=np.uint8))], ids=["int64 array", "int32 list", "uint8"])
+def test_numpy_integer_designs_are_valid(cast):
+    inst, d, _ = _base()
+    v = validate_design(inst, cast(d), objective=inst.mass(d))
+    assert v["valid"] and v["cuttable"] is False and v["design"] == list(d)
+    assert v["mass"] == inst.mass(d)
+
+
+def test_non_finite_objective_is_never_valid():
+    inst, d, _ = _base()
+    for obj in (float("nan"), float("inf"), "abc"):
+        v = validate_design(inst, d, objective=obj)
+        assert not v["valid"] and "solver objective is not a finite number" in v["reasons"]
+
+
+@pytest.mark.parametrize("solver", ["cbc", "gurobi"])
+@pytest.mark.parametrize("kind", ["fractional", "negative", "out of range", "excluded by screening", "boolean", "too short"])
+def test_malformed_backend_answer_is_never_certified_or_cut(kind, solver):
+    inst, d, excl = _base()
+    design, _ = _malformed(kind, inst, d, excl)
+    if design is None:
+        pytest.skip("no screened-out size on this pilot")
+    r = milp_lightest(inst, solver, _decode_hook=lambda dec: design)
+    assert not r["certified"] and r["design"] is None
+    assert len(r["rejected"]) == 1 and not r["rejected"][0]["cuttable"]
