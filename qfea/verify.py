@@ -145,7 +145,7 @@ def energy_check(inst: Instance, form: Formulation, bqm, n_samples: int = 2000, 
 
 
 def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | None = None,
-                         threads: int | None = None) -> dict:
+                         threads: int | None = None, exclude=()) -> dict:
     """Exact minimum of an encoded model over valid one-hot assignments, as a convex MIQP.
 
     For a valid assignment the objective is m/m_ref + lam * R, with R convex quadratic in
@@ -157,6 +157,10 @@ def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | 
     The valid-only minimum is the unrestricted minimum when lam_one exceeds it (every invalid
     assignment costs at least lam_one, since every other term is nonnegative); "unrestricted"
     reports that condition. The decoded minimizer is re-evaluated with direct_objective.
+
+    exclude: designs to cut off with no-good cuts (every slack setting of each is excluded). One
+    optimizer certifies the minimum energy only; encoded_minimizers uses these cuts to find every
+    design that ties with it.
     """
     import gurobipy as gp
     from gurobipy import GRB
@@ -175,6 +179,8 @@ def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | 
     x = {(i, k): md.addVar(vtype=GRB.BINARY) for i in bars for k in inst.admissible[i]}
     for i in bars:
         md.addConstr(gp.quicksum(x[i, k] for k in inst.admissible[i]) == 1)
+    for d in exclude:  # no-good cut on the design
+        md.addConstr(gp.quicksum(x[i, int(k)] for i, k in enumerate(d)) <= len(d) - 1)
     z = gp.quicksum(float(inst.a[i, k]) * v for (i, k), v in x.items())
     mass = gp.quicksum(float(inst.mcoef[i, k]) * v for (i, k), v in x.items())
     m_ref = m_ref_of(inst, form)
@@ -198,6 +204,8 @@ def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | 
         r = e1 * e1 + e2 * e2
     md.setObjective(mass / m_ref + lam * r, GRB.MINIMIZE)
     md.optimize()
+    if md.Status in (GRB.INFEASIBLE, GRB.INF_OR_UNBD) and exclude:  # every design excluded
+        return {"status": "Infeasible", "certified": True, "objective": None, "exhausted": True}
     if md.SolCount == 0:
         return {"status": str(md.Status), "certified": False, "objective": None}
     design = tuple(int(max(inst.admissible[i], key=lambda k: x[i, k].X)) for i in bars)
@@ -221,3 +229,80 @@ def encoded_minimum_miqp(inst: Instance, form: Formulation, time_limit: float | 
         "unrestricted": bool(certified and form.lam_one > direct),
         "sample": sample,
     }
+
+
+TIE_TOL = 1e-9  # absolute, the project's tie convention for QUBO energies
+NEAR_TIE_WINDOW = 1e-7  # above solver round-off; designs in (TIE_TOL, this] are reported, not tied
+
+
+def encoded_minimizers(inst: Instance, form: Formulation, m_opt: float | None = None,
+                       thresholds=(0.005, 0.01, 0.02), tie_tol: float = TIE_TOL,
+                       near_tie_window: float = NEAR_TIE_WINDOW, max_designs: int = 64,
+                       time_limit: float | None = None, threads: int | None = 1) -> dict:
+    """Every design whose encoded energy ties with the certified minimum, by repeated MIQP solves
+    with no-good cuts, plus any near ties.
+
+    One optimizer proves the minimum energy E* but says nothing about other designs with the same
+    energy, which can be classified differently (feasible or not, within a success threshold or
+    not). After each tied design is cut off the model is solved again; enumeration is complete
+    when the next certified optimum exceeds E* + near_tie_window, or when no design is left.
+    Designs within tie_tol of E* are minimizers; designs above that but within near_tie_window are
+    near ties, reported because solver round-off cannot separate them from ties.
+    Each design is re-evaluated with direct_objective; classification depends on the design only.
+
+    Returns the minimizers and near ties with their feasibility and mass gap, "complete", and the
+    per-threshold flags "any_success" and "all_success" over the minimizers. A threshold's
+    "attribution" is "resolved" when the enumeration is complete and no near tie changes the
+    answer, "unresolved" otherwise. Invalid one-hot states cannot tie when lam_one exceeds E*
+    ("unrestricted").
+    """
+    first = encoded_minimum_miqp(inst, form, time_limit=time_limit, threads=threads)
+    out = {"energy": first.get("objective"), "certified": bool(first["certified"]), "minimizers": [],
+           "near_ties": [], "complete": False, "next_gap": None, "solves": 1, "unrestricted": first.get("unrestricted", False)}
+    if not first["certified"] or first.get("objective") is None:
+        out["attribution"] = {str(t): "unresolved" for t in thresholds}
+        return out
+    e_star = first["objective"]
+
+    def describe(r):
+        d = tuple(r["design"])
+        rec = {"design": list(d), "energy": r["objective"], "energy_gap": r["objective"] - e_star,
+               "feasible": bool(inst.feasible(d)), "mass": inst.mass(d)}
+        if m_opt is not None:
+            rec["mass_gap"] = (rec["mass"] - m_opt) / m_opt
+            rec["success"] = {str(t): bool(rec["feasible"] and rec["mass_gap"] <= t + 1e-12) for t in thresholds}
+        return rec
+
+    out["minimizers"].append(describe(first))
+    cuts = [tuple(first["design"])]
+    while True:
+        if len(cuts) >= max_designs:
+            break  # incomplete
+        r = encoded_minimum_miqp(inst, form, time_limit=time_limit, threads=threads, exclude=cuts)
+        out["solves"] += 1
+        if r.get("exhausted"):
+            out["complete"] = True
+            break
+        if not r["certified"]:
+            break  # incomplete
+        gap = r["objective"] - e_star
+        if gap > near_tie_window:
+            out["complete"] = True
+            out["next_gap"] = gap
+            break
+        (out["minimizers"] if gap <= tie_tol else out["near_ties"]).append(describe(r))
+        cuts.append(tuple(r["design"]))
+    out["n_minimizers"] = len(out["minimizers"])
+    out["any_feasible"] = any(m["feasible"] for m in out["minimizers"])
+    out["all_feasible"] = all(m["feasible"] for m in out["minimizers"])
+    if m_opt is not None:
+        out["any_success"] = {str(t): any(m["success"][str(t)] for m in out["minimizers"]) for t in thresholds}
+        out["all_success"] = {str(t): all(m["success"][str(t)] for m in out["minimizers"]) for t in thresholds}
+        att = {}
+        for t in thresholds:
+            k = str(t)
+            ties = {m["success"][k] for m in out["minimizers"]}
+            near = {m["success"][k] for m in out["near_ties"]}
+            att[k] = "resolved" if out["complete"] and not (near - ties) else "unresolved"
+        out["attribution"] = att
+    return out

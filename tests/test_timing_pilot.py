@@ -154,6 +154,14 @@ def test_encoded_minima_pilot_results_match_the_reported_findings():
                 below += 1
                 infeasible_below += (not q4["feasible"]) and q4["mass_gap"] < 0
     assert (above, opt_above, below, infeasible_below) == (60, 59, 48, 48)
+    # Ties enumerated: every pilot minimum is unique and complete, so no classification is open.
+    assert all(m["complete"] and m["n_minimizers"] == 1 and not m["near_ties"] for m in models)
+    # Ground states within 1% of the optimum, by formulation and centre (the reported counts).
+    by_kind = {}
+    for m in models:
+        by_kind.setdefault(m["kind"], []).append(m["ground_class"]["0.01"] == "all minimizers succeed")
+    assert {k: sum(v) for k, v in by_kind.items()} == {"Q1": 0, "Q3 f=0.5": 0, "Q3 f=0.75": 1, "Q4": 59, "Q2": 59}
+    assert all(len(v) == 108 for v in by_kind.values())
 
 
 def test_budget_counts_the_planned_runs_and_orders_the_scenarios():

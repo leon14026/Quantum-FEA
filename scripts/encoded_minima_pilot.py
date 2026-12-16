@@ -7,6 +7,9 @@ lam_one from the proposed rule (kappa = 1.5). Reported per model:
   - whether the minimizer is feasible, and its mass gap to the certified engineering optimum;
   - whether continuous-slack analysis predicts a feasible minimum (lam >= weight needed).
 
+Every design that ties with the certified minimum is enumerated (qfea.verify.encoded_minimizers),
+because one optimizer certifies the minimum energy but not the classification of all minimizers.
+
 These are exact properties of the encodings. They are computed so that encoding limits can be told
 apart from sampler behaviour later; nothing here samples, and nothing here is used to choose g, a
 success threshold or a calibration setting. Output: results/phase0/encoded_minima_pilot.json and
@@ -28,13 +31,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from budget_report import required_bits
 
 from qfea import timing as TM
+from qfea.attribution import model_ground_class
 from qfea.exact import milp_lightest
 from qfea.qubo import Formulation, lam_one_by_rule, midpoint_centre
 from qfea.targets import weight_needed
-from qfea.verify import encoded_minimum_miqp
+from qfea.verify import encoded_minimizers
 
 G = 0.001
 KAPPA = 1.5
+THRESHOLDS = (0.005, 0.01, 0.02)
 OUT = ROOT / "results" / "phase0" / "encoded_minima_pilot.json"
 FIG = ROOT / "docs" / "figures" / "encoded_minima_pilot.png"
 
@@ -73,14 +78,24 @@ def main():
             for lam in grid:
                 for name, form in models(inst, lam).items():
                     t = time.perf_counter()
-                    r = encoded_minimum_miqp(inst, form, threads=1)
-                    d = r["design"]
+                    g = encoded_minimizers(inst, form, m_opt=m_opt, thresholds=THRESHOLDS, threads=1)
+                    secs = time.perf_counter() - t
+                    first = g["minimizers"][0]  # the design a single optimizer returned
+                    d = first["design"]
                     rec["models"][f"{name},lam={lam:g}"] = {
                         "kind": name, "lam_target": lam, "bits": form.bits, "lam_one": form.lam_one,
-                        "certified": r["certified"], "unrestricted": r["unrestricted"], "feasible": r["feasible"],
-                        "z": inst.z(d), "mass_gap": (r["mass"] - m_opt) / m_opt,
+                        "certified": g["certified"], "unrestricted": g["unrestricted"],
+                        "energy": g["energy"], "complete": g["complete"], "next_gap": g["next_gap"],
+                        "n_minimizers": g["n_minimizers"], "minimizers": g["minimizers"], "near_ties": g["near_ties"],
+                        "solves": g["solves"],
+                        # first minimizer, as reported before tie enumeration
+                        "feasible": first["feasible"], "z": inst.z(d), "mass_gap": first["mass_gap"],
                         "band_excess": max(0.0, inst.z(d) - inst.upper, inst.lower - inst.z(d)),
-                        "seconds": time.perf_counter() - t}
+                        # over all tied minimizers
+                        "any_feasible": g["any_feasible"], "all_feasible": g["all_feasible"],
+                        "any_success": g["any_success"], "all_success": g["all_success"],
+                        "ground_class": {str(th): model_ground_class(g, th) for th in THRESHOLDS},
+                        "seconds": secs}
             out["instances"][f"{size}b-{level}"] = rec
             print(f"{size}b {level}: weight needed {rec['weight_needed']}", flush=True)
     OUT.write_text(json.dumps(out, indent=1, default=float) + "\n")
@@ -132,11 +147,11 @@ def plot(data: dict) -> None:
         ax.set_xlabel("target weight λ")
     axes[0].set_yticks([i + 0.5 for i in range(len(names))], [n.replace("b-", " bars, ") for n in names])
     fig.suptitle("Exact ground states on the pilots: Q4 and Q2 reach the optimum once λ passes the instance's weight needed (orange tick); "
-                 "Q1 and Q3 minima stay 0.7–25% heavier, or fall outside the band", x=0.01, ha="left", fontsize=9.5)
+                 "Q1 and Q3 minima are within 1% in 1 of 324 cells", x=0.01, ha="left", fontsize=9.5)
     fig.text(0.01, 0.005, "Cell: mass gap of the certified encoded minimum to the engineering optimum, % (blue, darker = heavier; 'opt' = the optimum). "
-             "× = minimum is infeasible (outside the stiffness band). Slack bits from the precision rule at g = 0.001; λ_one = 1.5 U_ref.",
+             "× = minimum is infeasible (outside the stiffness band).\nTies enumerated: every minimum is unique. Slack bits from the precision rule at g = 0.001; λ_one = 1.5 U_ref.",
              fontsize=7, color=ink2)
-    fig.tight_layout(rect=(0, 0.03, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.95))
     fig.savefig(FIG, facecolor="white")
     plt.close(fig)
 
