@@ -1,6 +1,6 @@
 # Phase 0 log
 
-Working notes for Phase 0 (see [EXPERIMENT_PROTOCOL.md](../EXPERIMENT_PROTOCOL.md)). The protocol is **not frozen**. Nothing here is a benchmark result.
+Working notes for Phase 0 (see [EXPERIMENT_PROTOCOL.md](../EXPERIMENT_PROTOCOL.md)). The design is approved (rc2) but the protocol is **not frozen**. Nothing here is a benchmark result.
 
 ## How to reproduce
 
@@ -9,15 +9,21 @@ pip install -r requirements.txt
 python scripts/build_cases.py          # regenerates cases/pilot7.json from the inputs
 python scripts/build_geometries.py     # regenerates cases/eval, cases/pilot and cases/geometry_log.json
 python scripts/build_targets.py        # regenerates cases/targets.json (about 12 s)
-python -m pytest                       # 200 tests, about 28 s
+python -m pytest                       # 300 tests, about 70 s
 python scripts/phase0_checks.py        # writes results/phase0/checks.json
 python scripts/geometry_rationale.py   # writes results/phase0/geometry_rationale.json
 python scripts/timing_pilot.py         # timing pilot (pilots only), about 45 min; see docs/computational-budget.md
 python scripts/exact_and_embedding_probe.py
 python scripts/budget_report.py
 python scripts/threshold_study.py      # docs/threshold-sensitivity.md
-python scripts/encoded_minima_pilot.py
+python scripts/encoded_minima_pilot.py            # add --merge to certify only grid weights not yet in the file
+python scripts/conditioning_check.py              # dynamic range and quantization reach, about 25 s
+python scripts/timing_rc2.py                      # rc2 timing inputs, about 40 s
+python scripts/budget_rc2.py                      # rc2 budget, about 50 s
+python scripts/run_experiment.py counts           # job counts of every experiment
 ```
+
+Running the experiment itself is described in [the execution guide](execution-guide.md).
 
 Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 
@@ -32,9 +38,9 @@ Checked on Python 3.13 with the versions pinned in `requirements.txt`.
 | Enumeration vs MILP | Done (CBC and Gurobi agree with enumeration). Corrected 2026-12-16: CBC needed objective cutoff increment 0 on the 44-bar easy pilot (see the timing-pilot entry) |
 | QUBO energies vs direct formulas, including offsets | Done for Q1, Q2, Q3a, Q3b, Q4 |
 | Unrestricted search for invalid and tied minima | Done on the triangle; certified on the pilot |
-| Slack precision checks | Bounds verified; g = 0.001 proposed with evidence (`docs/threshold-sensitivity.md`), awaiting owner approval |
+| Slack precision checks | Bounds verified; g = 0.001 approved (Decision 1); numerical limits at λ ≥ 316,000 documented (entry of 2026-12-18) |
 | Pilot difficulty varies; timing projection; fallback decision | Target rules set and pilot targets solved; timing pilot and projection done (`docs/computational-budget.md`); no fallback proposed; compute window still to be recorded |
-| Lock instance split, parameters, metrics, compute limits | Proposed in `configs/experiment-v1.0-rc1.json` (not frozen); review notes in `docs/protocol-freeze-proposal.md` |
+| Lock instance split, parameters, metrics, compute limits | Design approved and recorded in `configs/experiment-v1.0-rc2.json`; implemented; implementation review and owner decisions O1–O8 pending (`docs/protocol-freeze-proposal.md`); not frozen |
 
 ## Decisions
 
@@ -262,17 +268,65 @@ The review asked for three corrections before freezing. Pilots and synthetic dat
 - **Earlier results stand.** No previously reported pilot result changes.
 - **Rounding.** The optimistic budget total now rounds to 22.1 CPU-hours (from 22.0) after the pilot MIQP times were re-measured.
 
+## Approved design implemented (2026-12-18)
+
+The 12 decisions approved after PR #3 are implemented on branch `phase0-protocol-finalization` and recorded in `configs/experiment-v1.0-rc2.json` (rc1 kept). Authorized here: implementation, pilot validation and freeze preparation. Not authorized and not done: opening evaluation outcomes, the full calibration campaign, the benchmark.
+
+**What was built.**
+- **Controls:** random sampling with two checkpoints of one sequence, and local search A and B (`qfea.controls`).
+- **Run reduction:** selection strategies A, B and C (`qfea.selection`).
+- **Calibration:** grid, deterministic selection, showcase rule and the two-stage calibration record (`qfea.calibration`, `qfea.records`, `scripts/build_calibration_record.py`).
+- **Runtime matching:** turned into evaluation budgets (`qfea.runtime_match`).
+- **Perturbed-model certification** with the extension rule (`qfea.certify`).
+- **Statistics:** practical-significance reporting with Holm (`qfea.stats.family_report`).
+- **Execution:**
+  - job enumeration with deterministic ids and seeds, plus the evaluation guard (`qfea.experiment`);
+  - handlers (`qfea.jobs`); the runner (`qfea.runner`);
+  - durable git storage (`qfea.durable`);
+  - CLIs (`scripts/run_experiment.py`, `scripts/check_progress.py`).
+- **Documents:** `docs/execution-guide.md` and `docs/adaptive-penalty-research.md`.
+
+**Validation, all on pilots or synthetic jobs, about 6 minutes of compute in total.**
+- **Infrastructure tests (synthetic jobs):**
+  - recovery after killing the runner's whole process group, with every finished result byte-identical afterwards;
+  - two concurrent runners, each job run exactly once;
+  - SIGTERM shutdown and window deadlines, including terminating an overrunning job;
+  - retries with failure records;
+  - corrupted, partial and missing outputs quarantined and redone;
+  - config, record and job-list mismatches rejected;
+  - results restored from a git remote after deleting the workspace, then completed;
+  - refusal of evaluation jobs before any dispatch.
+- **Pilot pipeline at toy scale** (10 reads, 50 sweeps, a reduced grid): calibration campaign, stage-1 record, runtime-matching campaign, final record, then every evaluation handler on a pilot instance.
+- **Certification at the new weights:** 120 more pilot models; 119 certified and 117 with complete tie enumeration (`results/phase0/encoded_minima_pilot.json`).
+- **Conditioning scan:** 1,320 pilot models (`results/phase0/conditioning_rc2.json`).
+- **Small timings** (`results/timing/timing_rc2.json`), then the budget (`docs/computational-budget.md`).
+
+**Found and fixed before any production run.**
+- About half the derived seeds were ≥ 2³¹, which dwave-samplers' SA rejects. Seeds are now 31-bit.
+- Q3b encoded-minimum jobs requested a calibrated Q3b setting that does not exist.
+- Embedding jobs could not resolve which annealer's calibrated model to embed.
+- Certification records were not valid JSON (tuple keys).
+- Selection tie-breaks separated mirror-image designs by float rounding.
+- A runner sharing a campaign reported "all jobs done" while another still held jobs.
+- SQA records carried a 22 kB replica dump (now 12.8 kB).
+- Durable restore trusted archive member paths.
+
+**Findings documented, no setting changed.**
+- **Energy precision at the top of the grid.** At λ ≥ 316,000 the precision of the energy is coarser than the 1e-9 tie tolerance, by 21–68×. One of 120 models is uncertified and two have open tie enumeration for this reason, and owner decision O1 is proposed.
+- **Quantization reach.** 8-bit quantization zeroes a median 59% of nonzero coefficients.
+- **9-bar perturbed models** certify in 4–15 s.
+
 ## Decisions still needed from the owner
 
-Listed with recommendations in `docs/protocol-freeze-proposal.md`:
+Listed with recommendations in `docs/protocol-freeze-proposal.md` (O1–O8):
 
-- g;
-- the success thresholds;
-- the control budgets;
-- the calibration criterion and grids;
-- the noise scale;
-- the time limit for perturbed-model minima;
-- the compute window and hardware.
+- the energy tolerance at large λ;
+- the showcase and embedding rules;
+- certifying both annealers' perturbed models;
+- the extension criterion and the time limit vs WorkLimit;
+- the durable-storage remote (a private remote is recommended);
+- the Cursor environment details;
+- the local-search and matching details.
 
 ## Owner tasks
 

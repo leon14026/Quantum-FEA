@@ -160,6 +160,22 @@ None of this is a reason to change the formulations, which the frozen scope fixe
 
 The proposal adds these as secondary measures (see `docs/protocol-freeze-proposal.md`). How far the Q3c centre grid should extend, which here stops at 0.75 of the band, is listed there as an owner decision.
 
+### rc2 extension: λ = 316,000 and 1,000,000 (2026-12-18)
+
+Decision 7 extended the grid to 1,000,000, so the same check was run at the two new weights: 12 pilots × 5 models × 2 weights = 120 more models (`scripts/encoded_minima_pilot.py --merge`). The 9-weight counts above are unchanged.
+
+- **Q2 and Q4.** Every pilot's weight needed is below 316,000. Wherever the minimum is certified, it is the engineering optimum (47 of 47 cells: 24 Q4, 23 Q2).
+- **Q1 and Q3.** No certified minimum is within 1% (still 1 of 396 cells over all 11 weights).
+- **Certification and precision.**
+  - **Uncertified.** One model is uncertified: 44-bar medium Q2 at 1,000,000.
+  - **Open tie enumeration.** Two more at 1,000,000 have open tie enumeration: 27-bar easy Q3c at f = 0.75 and 44-bar easy Q1.
+  - **Cause.** In all three, the solver's objective and the directly computed energy differ by about 1e-9, the agreement tolerance. At these weights, three valid evaluations of the same state differ by up to 1.0e-8, and ε·Σ|coefficients| is 21× (316,000) to 68× (1,000,000) the 1e-9 tie tolerance.
+  - **Labels.** These models stay unresolved, never guessed.
+  - **Open decision.** A model-aware tolerance is owner decision O1 in the freeze proposal.
+- **Conditioning** (`scripts/conditioning_check.py`, all 1,320 pilot models over λ × κ).
+  - **Dynamic range.** The largest-to-smallest coefficient ratio reaches 2^31.7 at 1,000,000 (2^24.8 at λ = 10). Slack bits reach 14, below the 16-bit cap.
+  - **Quantization.** Symmetric quantization rounds to zero a median 59% (8 bits), 79% (6 bits) and 93% (4 bits) of the nonzero coefficients. This matters for reading the simulated perturbation experiments.
+
 ## Limits of this study
 
 - One pilot geometry per size, three targets each.
