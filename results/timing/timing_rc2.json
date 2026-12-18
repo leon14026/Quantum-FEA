@@ -1,0 +1,162 @@
+{
+ "note": "  controls       random sampling (100,000 designs) and local search A (100 restarts) on every\n                 pilot size and level, 2 seeds: seconds per run, evaluations, seconds per evaluation\n  production     one SA and one SQA run at the production settings (100 reads, 1,000 sweeps,\n                 Trotter 8) on the 44-bar pilot through the job handler: wall time, sealed record\n                 size, peak memory; compared with the PR #3 timing pilot's cell\n  runner         per-job scheduling, claiming, checkpointing and atomic-write overhead with\n                 zero-second synthetic jobs on 2 workers\n  certification  perturbed 9-bar Q2 and Q4 models under a short 15 s limit, to see whether the\n                 gap after the limit is near the extension threshold (0.01)",
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "logical_cpus": 2,
+  "memory_gb": 7.84,
+  "platform": "Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.3",
+   "dimod": "0.12.24",
+   "dwave-samplers": "1.9.0",
+   "openjij": "0.13.0",
+   "PuLP": "4.3.1",
+   "gurobipy": "14.0.0",
+   "minorminer": "0.2.23",
+   "dwave-networkx": "0.8.19"
+  },
+  "omp_num_threads": null,
+  "git_commit": "e6f70707085c69001e7366f2f1998b6db730ccd6",
+  "git_dirty": true
+ },
+ "controls": {
+  "9b": {
+   "random_100k_seconds": {
+    "median": 0.03275424999992538,
+    "max": 0.2452545480000481
+   },
+   "local_search_A_seconds": {
+    "median": 0.008271447000083754,
+    "max": 0.009123305999992226
+   },
+   "local_search_A_evaluations_median": 8785.0,
+   "seconds_per_evaluation_median": 9.420042245983638e-07,
+   "runs": 6
+  },
+  "14b": {
+   "random_100k_seconds": {
+    "median": 0.041820106999921336,
+    "max": 0.3259908629997881
+   },
+   "local_search_A_seconds": {
+    "median": 0.010165471000050275,
+    "max": 0.011288365000154954
+   },
+   "local_search_A_evaluations_median": 24344.0,
+   "seconds_per_evaluation_median": 4.1758112397661084e-07,
+   "runs": 6
+  },
+  "27b": {
+   "random_100k_seconds": {
+    "median": 0.06983969900011289,
+    "max": 0.4533008109999628
+   },
+   "local_search_A_seconds": {
+    "median": 0.012757216499949209,
+    "max": 0.016986510999913662
+   },
+   "local_search_A_evaluations_median": 55207.0,
+   "seconds_per_evaluation_median": 2.3712998188062272e-07,
+   "runs": 6
+  },
+  "44b": {
+   "random_100k_seconds": {
+    "median": 0.09640051349992973,
+    "max": 0.677469353999868
+   },
+   "local_search_A_seconds": {
+    "median": 0.017906709500039142,
+    "max": 0.021281904000034046
+   },
+   "local_search_A_evaluations_median": 99922.0,
+   "seconds_per_evaluation_median": 1.8060749929734619e-07,
+   "runs": 6
+  }
+ },
+ "production": {
+  "SA": {
+   "wall_seconds": 0.689397371000041,
+   "end_to_end": 0.6882587310001327,
+   "sample_seconds": 0.4906413009998687,
+   "record_bytes": 12580,
+   "canonical_bytes": 9687,
+   "variables": 184
+  },
+  "SQA": {
+   "wall_seconds": 3.61994040400009,
+   "end_to_end": 3.6197747489998164,
+   "sample_seconds": 3.3320098529998177,
+   "record_bytes": 12793,
+   "canonical_bytes": 9872,
+   "variables": 184
+  },
+  "peak_rss_mb_this_process": 96.54296875,
+  "timing_pilot_reference_median": {
+   "SA": 0.8713171160000002,
+   "SQA": 5.4009544059999826
+  },
+  "ratio_to_timing_pilot": {
+   "SA": 0.7899061298827195,
+   "SQA": 0.6702102030297769
+  }
+ },
+ "runner": {
+  "jobs": 150,
+  "workers": 2,
+  "wall_seconds": 0.5411822820001362,
+  "per_job_wall_seconds": 0.003607881880000908,
+  "exit": "all jobs done",
+  "audit_seconds_150_records": 0.0064880330000960384,
+  "synthetic_record_bytes_mean": 831.4133333333333,
+  "note": "includes pool start-up (two spawned workers importing the solver stack)"
+ },
+ "certification_short_limit": {
+  "Q2 quant8": {
+   "certified": true,
+   "seconds": 3.6328994039999998,
+   "abs_gap": 0.0,
+   "would_extend_at_0.01": false,
+   "variables": 45
+  },
+  "Q2 add1%": {
+   "certified": true,
+   "seconds": 7.4700251829999615,
+   "abs_gap": 0.0,
+   "would_extend_at_0.01": false,
+   "variables": 45
+  },
+  "Q4 quant8": {
+   "certified": true,
+   "seconds": 14.59074726100016,
+   "abs_gap": 0.0,
+   "would_extend_at_0.01": false,
+   "variables": 37
+  },
+  "Q4 add1%": {
+   "certified": true,
+   "seconds": 3.8403539149999233,
+   "abs_gap": 0.0,
+   "would_extend_at_0.01": false,
+   "variables": 37
+  }
+ },
+ "seconds_total": 38.944941925999956,
+ "record_bytes": {
+  "09b random_sampling": 1188,
+  "09b local_search-A": 941,
+  "09b local_search-B-SA": 956,
+  "09b local_search-B-SQA": 959,
+  "09b engineering_reference": 1576,
+  "09b encoded_minimum": 2145,
+  "09b perturbed_certification": 1808,
+  "09b embedding": 998,
+  "44b random_sampling": 2052,
+  "44b local_search-A": 1189,
+  "44b local_search-B-SA": 1200,
+  "44b local_search-B-SQA": 1204,
+  "44b engineering_reference": 2072,
+  "44b encoded_minimum": 2532,
+  "44b embedding": 993
+ }
+}

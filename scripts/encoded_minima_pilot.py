@@ -45,7 +45,7 @@ FIG = ROOT / "docs" / "figures" / "encoded_minima_pilot.png"
 
 
 def load_grid() -> list[float]:
-    cfg = json.loads((ROOT / "configs" / "experiment-v1.0-rc1.json").read_text())
+    cfg = json.loads((ROOT / "configs" / "experiment-v1.0-rc2.json").read_text())
     return [float(x) for x in cfg["calibration"]["lam_target_grid"]]
 
 
@@ -63,9 +63,36 @@ def models(inst, lam: float) -> dict:
     return {k: dataclasses.replace(f, lam_one=lam_one_by_rule(inst, f, KAPPA)) for k, f in forms.items()}
 
 
-def main():
+def numerics(inst, form) -> dict:
+    """Floating-point resolution of this model's energies: eps * (sum |h| + sum |J| + |offset|)
+    bounds the rounding scale of one energy evaluation; compare it with TIE_TOL (1e-9). Also the
+    observed spread of three evaluations of the MIQP's minimizer (direct formula, solver
+    objective, expanded BQM)."""
+    import numpy as np
+
+    from qfea.qubo import build_bqm
+    from qfea.verify import TIE_TOL, encoded_minimum_miqp
+
+    bqm = build_bqm(inst, form)
+    scale = sum(abs(v) for v in bqm.linear.values()) + sum(abs(v) for v in bqm.quadratic.values()) + abs(bqm.offset)
+    r = encoded_minimum_miqp(inst, form, threads=1)
+    vals = [r["objective"], r.get("solver_objective"), float(bqm.energy(r["sample"]))] if r.get("sample") else []
+    vals = [v for v in vals if v is not None]
+    return {"energy_scale": scale, "resolution": float(np.finfo(float).eps * scale),
+            "resolution_over_tie_tol": float(np.finfo(float).eps * scale / TIE_TOL),
+            "observed_spread": (max(vals) - min(vals)) if vals else None, "miqp_status": r["status"],
+            "miqp_agreement_certified": r["certified"]}
+
+
+def main(merge: bool = False):
+    """merge=True: keep the existing file and certify only the grid weights it lacks."""
     grid = load_grid()
-    out = {"note": __doc__.split("\n\n")[1].replace("\n", " "), "g": G, "kappa": KAPPA, "lam_grid": grid, "instances": {}}
+    old = json.loads(OUT.read_text()) if merge and OUT.exists() else None
+    todo = [lam for lam in grid if not old or lam not in old["lam_grid"]]
+    out = old or {"note": __doc__.split("\n\n")[1].replace("\n", " "), "g": G, "kappa": KAPPA, "lam_grid": [], "instances": {}}
+    out["lam_grid"] = sorted(set(out["lam_grid"]) | set(grid))
+    if merge:
+        out.setdefault("merges", []).append({"added_lam": todo, "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
     for size in TM.PILOTS:
         for level in ("easy", "medium", "hard"):
             inst = TM.load_pilot(size, level)
@@ -74,15 +101,27 @@ def main():
             if not (opt["certified"] and cross["certified"] and abs(inst.mass(cross["design"]) - m_opt) <= 1e-12 * m_opt):
                 raise RuntimeError(f"{size}b {level}: Gurobi and CBC references disagree")
             wn = weight_needed(inst, m_opt)
-            rec = {"m_opt": m_opt, "weight_needed": wn["weight"], "weight_needed_info": {k: v for k, v in wn.items() if k != "weight"}, "models": {}}
-            for lam in grid:
+            rec = out["instances"].get(f"{size}b-{level}") or {
+                "m_opt": m_opt, "weight_needed": wn["weight"], "weight_needed_info": {k: v for k, v in wn.items() if k != "weight"}, "models": {}}
+            if abs(rec["m_opt"] - m_opt) > 1e-12 * m_opt:
+                raise RuntimeError(f"{size}b {level}: optimum differs from the stored one")
+            for lam in todo:
                 for name, form in models(inst, lam).items():
                     t = time.perf_counter()
                     g = encoded_minimizers(inst, form, m_opt=m_opt, thresholds=THRESHOLDS, threads=1)
                     secs = time.perf_counter() - t
+                    num = numerics(inst, form)
+                    if not g["certified"]:  # recorded as unresolved, never dropped or filled in
+                        rec["models"][f"{name},lam={lam:g}"] = {
+                            "kind": name, "lam_target": lam, "bits": form.bits, "lam_one": form.lam_one,
+                            "certified": False, "unrestricted": False, "domain": g["domain"], "energy": g["energy"],
+                            "solves": g["solves"], "minimizers": [], "n_minimizers": None, "feasible": None,
+                            "ground_class": {str(th): "unresolved" for th in THRESHOLDS}, "numerics": num, "seconds": secs}
+                        continue
                     first = g["minimizers"][0]  # the design a single optimizer returned
                     d = first["design"]
                     rec["models"][f"{name},lam={lam:g}"] = {
+                        "numerics": num,
                         "kind": name, "lam_target": lam, "bits": form.bits, "lam_one": form.lam_one,
                         "certified": g["certified"], "unrestricted": g["unrestricted"], "domain": g["domain"],
                         "energy": g["energy"], "complete": g["complete"], "next_gap": g["next_gap"],
@@ -101,14 +140,18 @@ def main():
     # Full-model check (follow-up review): the MIQP covers valid one-hot designs; ground-state
     # claims need every invalid state above E* + NEAR_TIE_WINDOW. Record every exception.
     recs = [(n, k, m) for n, r in out["instances"].items() for k, m in r["models"].items()]
+    out["uncertified"] = [f"{n} {k}" for n, k, m in recs if not m["certified"]]
+    recs_c = [(n, k, m) for n, k, m in recs if m["certified"]]
     exc = [f"{n} {k}" for n, k, m in recs if not (m["unrestricted"] and m["domain"]["method"] == "penalty bound")]
     out["unrestricted_check"] = {
         "condition": "lam_one - E* > NEAR_TIE_WINDOW (1e-7): every invalid one-hot state costs at least lam_one",
         "models": len(recs), "proved_by_penalty_bound": len(recs) - len(exc), "exceptions": exc,
-        "min_margin": min(m["lam_one"] - m["energy"] for _, _, m in recs),
-        "min_ratio_lam_one_over_energy": min(m["lam_one"] / m["energy"] for _, _, m in recs),
+        "min_margin": min(m["lam_one"] - m["energy"] for _, _, m in recs_c),
+        "min_ratio_lam_one_over_energy": min(m["lam_one"] / m["energy"] for _, _, m in recs_c),
     }
     print("unrestricted check:", {k: v for k, v in out["unrestricted_check"].items() if k != "condition"})
+    out["unrestricted_check"]["min_margin_new_weights"] = min(
+        (m["lam_one"] - m["energy"] for _, _, m in recs_c if m["lam_target"] in todo), default=None)
     OUT.write_text(json.dumps(out, indent=1, default=float) + "\n")
     print("wrote", OUT)
 
@@ -150,17 +193,22 @@ def plot(data: dict) -> None:
                 x = float(np.interp(np.log10(wn), np.log10(grid), np.arange(len(grid)))) + 0.5 if wn <= grid[-1] else len(grid)
                 ax.plot([x, x], [r + 0.08, r + 0.92], color="#f47230", lw=1.6, solid_capstyle="butt")
         ax.set_xlim(0, len(grid)); ax.set_ylim(len(names), 0)
-        ax.set_xticks([i + 0.5 for i in range(len(grid))], [f"{g:g}" if g < 1e4 else {1e4: "1e4", 3.16e4: "3.16e4", 1e5: "1e5"}.get(g, f"{g:.3g}") for g in grid], rotation=60)
+        ax.set_xticks([i + 0.5 for i in range(len(grid))], [f"{g:g}" if g < 1e4 else {1e4: "1e4", 3.16e4: "3.16e4", 1e5: "1e5", 3.16e5: "3.16e5", 1e6: "1e6"}.get(g, f"{g:.3g}") for g in grid], rotation=60)
         ax.set_title(title, loc="left", fontsize=8.5)
         for s_ in ax.spines.values():
             s_.set_visible(False)
         ax.tick_params(length=0)
         ax.set_xlabel("target weight λ")
     axes[0].set_yticks([i + 0.5 for i in range(len(names))], [n.replace("b-", " bars, ") for n in names])
+    q13 = [m for r in data["instances"].values() for k, m in r["models"].items()
+           if k.split(",")[0] in ("Q1", "Q3 f=0.5", "Q3 f=0.75") and m.get("certified")]
+    within = sum(1 for m in q13 if m["feasible"] and m["mass_gap"] <= 0.01 + 1e-12)
     fig.suptitle("Exact ground states on the pilots: Q4 and Q2 reach the optimum once λ passes the instance's weight needed (orange tick); "
-                 "Q1 and Q3 minima are within 1% in 1 of 324 cells", x=0.01, ha="left", fontsize=9.5)
+                 f"Q1 and Q3 minima are within 1% in {within} of {len(q13)} cells", x=0.01, ha="left", fontsize=9.5)
+    unc = data.get("uncertified") or []
     fig.text(0.01, 0.005, "Cell: mass gap of the certified encoded minimum to the engineering optimum, % (blue, darker = heavier; 'opt' = the optimum). "
-             "× = minimum is infeasible (outside the stiffness band).\nTies enumerated: every minimum is unique. Slack bits from the precision rule at g = 0.001; λ_one = 1.5 U_ref.",
+             "× = minimum is infeasible (outside the stiffness band).\nTies enumerated: every certified minimum is unique. Slack bits from the precision rule at g = 0.001; λ_one = 1.5 U_ref."
+             + (f" Not certified (1e-9 agreement check, floating-point resolution): {'; '.join(unc)}." if unc else ""),
              fontsize=7, color=ink2)
     fig.tight_layout(rect=(0, 0.05, 1, 0.95))
     fig.savefig(FIG, facecolor="white")
@@ -171,5 +219,5 @@ if __name__ == "__main__":
     if "--plots-only" in sys.argv:
         plot(json.loads(OUT.read_text()))
     else:
-        main()
+        main(merge="--merge" in sys.argv)
         plot(json.loads(OUT.read_text()))
