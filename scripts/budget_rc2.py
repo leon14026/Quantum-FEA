@@ -13,8 +13,10 @@ cannot disagree. Costs per job:
                 scenario assumes a weight (optimistic 1,000, expected 31,600, conservative
                 1,000,000) for the slack bits of calibrated Q2/Q4 models
   POLICY BOUND  perturbed-model certification: up to 2 models per job (SA and SQA calibrated
-                settings may differ), each up to 120 s, extended to 300 s cumulative only under the
-                gap rule; the 9-bar measurements certified in 4-15 s
+                settings may differ), each up to 120 s, extended to 300 s cumulative (stage 1 plus
+                stage 2, enforced in qfea.certify) only under the gap rule, plus model building and
+                job overhead; the 9-bar measurements certified in 4-15 s. The policy maximum
+                (qfea.runner.policy_bound, 630 s a job) is reported separately as a ceiling
   ASSUMPTION    4-worker parallel efficiency (measured 0.85-0.91 for 2 workers here), future
                 session drift (measured between sessions in PR #3), scheduling overhead
 
@@ -40,6 +42,7 @@ from budget_report import (SCENARIOS, annealer_seconds, core_table, efficiency, 
                            load_cells, miqp_seconds, required_bits, session_drift, weight_factors)
 
 from qfea import experiment as X  # noqa: E402
+from qfea.runner import policy_bound  # noqa: E402
 from qfea.runtime_match import size_of  # noqa: E402
 
 CONFIG = ROOT / "configs" / "experiment-v1.0-rc2.json"
@@ -103,9 +106,19 @@ def main():
                                     for k in ("Q1", "Q2", "Q3", "Q4")]))
 
         cert_measured = [v["seconds"] for v in new["certification_short_limit"].values()]
+        pmc = cfg["certification"]["perturbed_models"]
+        n_mod, init_s, cap_s = pmc["max_models_per_job"], pmc["initial_limit_seconds"], pmc["max_cumulative_seconds"]
+        ovh_m, ovh_j = pmc["model_overhead_seconds"], pmc["job_overhead_seconds"]
+        cert_breakdown = {
+            "optimistic": "1 model x median measured 9-bar certification (one stage)",
+            "expected": "1.5 models x slowest measured 9-bar certification (one stage)",
+            "conservative": (f"{n_mod} models x (90% stop at stage 1 = {init_s:g} s, 10% extended to the "
+                             f"{cap_s:g} s cumulative cap = stage 1 + stage 2, + {ovh_m:g} s building per model) "
+                             f"+ {ovh_j:g} s per job"),
+        }[name]
         cert_per_job = {"optimistic": 1.0 * float(np.median(cert_measured)),
                         "expected": 1.5 * max(cert_measured),
-                        "conservative": 2.0 * (0.9 * 120.0 + 0.1 * 300.0)}[name]
+                        "conservative": n_mod * (0.9 * init_s + 0.1 * cap_s + ovh_m) + ovh_j}[name]
         heur = [v["seconds"] for v in probe["embedding"]["heuristic"].values()]
         emb_timeout = cfg["experiments"]["embedding"]["heuristic_embeddings"]["timeout_seconds"]
         emb_per = {"median": float(np.median(heur)), "q3": (emb_timeout + float(np.median(heur))) / 2, "max": float(emb_timeout)}[which]
@@ -155,10 +168,19 @@ def main():
         typical_job = raw / n_jobs
         margin = 60.0
         usable = WINDOW_S - margin - 30.0 - 0.5 * typical_job
+        cert_jobs = [j for j in jobs["quantization_noise"] if j["type"] == "perturbed_certification"]
+        bound = policy_bound(cert_jobs[0], cfg)  # the runner's dispatch rule for these jobs
         cert_sessions_wall = comp["quantization_noise / perturbed_certification"]["cpu_seconds"] * scen["overhead"] / (WORKERS * e4)
-        cert_margin = 2 * cfg["certification"]["perturbed_models"]["max_cumulative_seconds"] + 60
+        # a certification job starts only if its maximum ends before the hard stop: up to one
+        # bound of idle time per worker at the end of each window
+        cert_usable = WINDOW_S - margin - 30.0 - bound
         sessions_main = math.ceil((wall4 - cert_sessions_wall) / usable)
-        sessions_cert = math.ceil(cert_sessions_wall / (WINDOW_S - cert_margin - 30.0)) if cert_sessions_wall > 0 else 0
+        sessions_cert = math.ceil(cert_sessions_wall / cert_usable) if cert_sessions_wall > 0 else 0
+        max_wall = len(cert_jobs) * bound * scen["overhead"] / (WORKERS * e4)
+        cert_ceiling = {"seconds_per_job": bound, "jobs": len(cert_jobs), "cpu_hours": len(cert_jobs) * bound / 3600,
+                        "wall_hours_4_workers_with_overhead": max_wall / 3600,
+                        "sessions_2h": math.ceil(max_wall / cert_usable),
+                        "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"}
         rss_worker = max(timing_peak(timing), new["production"]["peak_rss_mb_this_process"])
         mem = {"optimistic": 1.0, "expected": 1.25, "conservative": 2.0}[name] * (WORKERS * rss_worker + 150)
         # storage: sealed records (indent=1) and compressed durable archives (about 4x)
@@ -167,13 +189,14 @@ def main():
         out["scenarios"][name] = {
             "assumptions": {**scen, "calibrated_weight_assumed": lam_c, "calibrated_bits_assumed": cal_bits,
                             "drift_factor": factor, "weight_factors": wf, "parallel_efficiency_4_workers": e4,
-                            "certification_seconds_per_job": cert_per_job},
+                            "certification_seconds_per_job": cert_per_job, "certification_estimate": cert_breakdown},
             "components": {k: {**v, "cpu_hours": v["cpu_seconds"] / 3600} for k, v in sorted(comp.items())},
             "by_experiment_cpu_hours": {k: v / 3600 for k, v in sorted(by_exp.items())},
             "runner_overhead_cpu_hours": runner_s / 3600,
             "cpu_hours_with_overhead": cpu / 3600, "wall_hours_4_workers": wall4 / 3600,
-            "sessions_2h": {"general": sessions_main, "certification (margin %d s)" % cert_margin: sessions_cert,
+            "sessions_2h": {"general": sessions_main, "certification (dispatch bound %d s)" % bound: sessions_cert,
                             "total": sessions_main + sessions_cert},
+            "certification_policy_maximum": cert_ceiling,
             "peak_memory_gb_4_workers": mem / 1024,
             "storage": {"records_gb": bytes_total / 1e9, "durable_archives_gb_approx": bytes_total / 4 / 1e9,
                         "note": "records measured per type; archives are tar.gz of the same records (about 4x smaller)"},

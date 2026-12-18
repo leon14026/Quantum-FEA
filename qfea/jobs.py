@@ -211,7 +211,8 @@ def h_perturbed_certification(job, ctx):
             res["from_cache"] = True
         else:
             c = ctx.cfg["certification"]["perturbed_models"]
-            res = certify_perturbed(pm, initial_limit=c["initial_limit_seconds"], max_cumulative=c["max_cumulative_seconds"])
+            res = certify_perturbed(pm, initial_limit=c["initial_limit_seconds"], max_cumulative=c["max_cumulative_seconds"],
+                                    gap_threshold=c.get("extension_gap", 0.01))
             if cached:
                 from .runner import atomic_write_json
 
@@ -249,8 +250,12 @@ def h_synthetic(job, ctx):
     import os
 
     t_start = time.time()
-    # "seconds" is what the scheduler expects; "actual_seconds" (tests only) lets a job overrun it
-    time.sleep(float(job.get("actual_seconds", job.get("seconds", 0.0))))
+    # "seconds" is what the scheduler expects; "actual_seconds" (tests only) lets a job overrun it,
+    # unless "fast_marker" names an existing file (lets a terminated job finish on restart)
+    from pathlib import Path as _P
+
+    fast = job.get("fast_marker") and _P(job["fast_marker"]).exists()
+    time.sleep(float(job.get("seconds", 0.0) if fast else job.get("actual_seconds", job.get("seconds", 0.0))))
     if job.get("trace_dir"):  # one file per execution, to prove each job ran exactly once
         from pathlib import Path
 

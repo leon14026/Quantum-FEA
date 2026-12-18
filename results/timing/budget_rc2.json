@@ -1,6 +1,6 @@
 {
  "config": "configs/experiment-v1.0-rc2.json",
- "config_sha256": "a26db9fd8244c4ffdfe3d57ffb30de7937e053ae5bcd1dbd109571e7b5efcc0c",
+ "config_sha256": "d32f71b9d4548034bc3d654742c85ea04acfe25e4c0f5b436c8abdbf08c75775",
  "counts": {
   "calibration": {
    "anneal": 21120,
@@ -78,7 +78,8 @@
      "SQA": 0.7013510508359843
     },
     "parallel_efficiency_4_workers": 0.85,
-    "certification_seconds_per_job": 5.655189548999942
+    "certification_seconds_per_job": 5.655189548999942,
+    "certification_estimate": "1 model x median measured 9-bar certification (one stage)"
    },
    "components": {
     "band_tolerance_sensitivity / anneal": {
@@ -296,8 +297,16 @@
    "wall_hours_4_workers": 6.104126586170186,
    "sessions_2h": {
     "general": 4,
-    "certification (margin 660 s)": 1,
+    "certification (dispatch bound 630 s)": 1,
     "total": 5
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 17.51029411764706,
+    "sessions_2h": 10,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
    },
    "peak_memory_gb_4_workers": 0.6404876708984375,
    "storage": {
@@ -329,7 +338,8 @@
      "SQA": 1.0
     },
     "parallel_efficiency_4_workers": 0.75,
-    "certification_seconds_per_job": 21.88612089150024
+    "certification_seconds_per_job": 21.88612089150024,
+    "certification_estimate": "1.5 models x slowest measured 9-bar certification (one stage)"
    },
    "components": {
     "band_tolerance_sensitivity / anneal": {
@@ -547,8 +557,16 @@
    "wall_hours_4_workers": 14.172866835825763,
    "sessions_2h": {
     "general": 7,
-    "certification (margin 660 s)": 1,
+    "certification (dispatch bound 630 s)": 1,
     "total": 8
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 23.625,
+    "sessions_2h": 14,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
    },
    "peak_memory_gb_4_workers": 0.8006095886230469,
    "storage": {
@@ -580,7 +598,8 @@
      "SQA": 1.3746902011302207
     },
     "parallel_efficiency_4_workers": 0.6,
-    "certification_seconds_per_job": 276.0
+    "certification_seconds_per_job": 306.0,
+    "certification_estimate": "2 models x (90% stop at stage 1 = 120 s, 10% extended to the 300 s cumulative cap = stage 1 + stage 2, + 10 s building per model) + 10 s per job"
    },
    "components": {
     "band_tolerance_sensitivity / anneal": {
@@ -717,11 +736,11 @@
      "cpu_hours": 17.091029918589438
     },
     "quantization_noise / perturbed_certification": {
-     "cpu_seconds": 89424.0,
+     "cpu_seconds": 99144.0,
      "jobs": 324,
      "basis": "policy bound (measured 9-bar certifications for optimistic/expected)",
-     "max_job_seconds": 276.0,
-     "cpu_hours": 24.84
+     "max_job_seconds": 306.0,
+     "cpu_hours": 27.54
     },
     "runtime_matching / anneal": {
      "cpu_seconds": 1864.4759911188814,
@@ -787,19 +806,27 @@
     "main": 19.72670370070633,
     "penalty_sensitivity": 4.186137814850865,
     "q3_controls": 0.2416294676465726,
-    "quantization_noise": 41.9310299185941,
+    "quantization_noise": 44.63102991859662,
     "runtime_matching": 0.5181544978913564,
     "schedule_check": 3.957630879358346,
     "showcase": 1.3071104731872982,
     "slack_precision_sweep": 1.6923588498379154
    },
    "runner_overhead_cpu_hours": 0.14355762000523611,
-   "cpu_hours_with_overhead": 154.68056708107554,
-   "wall_hours_4_workers": 64.45023628378148,
+   "cpu_hours_with_overhead": 158.73056708107555,
+   "wall_hours_4_workers": 66.13773628378148,
    "sessions_2h": {
     "general": 25,
-    "certification (margin 660 s)": 9,
-    "total": 34
+    "certification (dispatch bound 630 s)": 10,
+    "total": 35
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 35.4375,
+    "sessions_2h": 20,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
    },
    "peak_memory_gb_4_workers": 1.280975341796875,
    "storage": {

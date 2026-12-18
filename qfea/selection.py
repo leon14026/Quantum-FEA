@@ -100,12 +100,42 @@ def select_reads(inst: Instance, form: Formulation, bqm, samples: list[dict]) ->
 
 def score_selection(sel: dict, m_opt: float | None, ground: dict | None = None,
                     thresholds=(0.005, 0.01, 0.02), tie_tol: float = TIE_TOL) -> dict:
-    """Mass gap, success and ground/excited status for each strategy's pick."""
+    """Mass gap, success and ground/excited status for each strategy's pick.
+
+    Certificate check (the classify_run safeguard of PR #3, kept here): a certified minimum E*
+    says no state of the certified domain lies below it. So
+      - with a full-model certificate, the lowest observed energy or any pick below E* - tie_tol
+        is a contradiction;
+      - with a certificate on valid one-hot designs only, a VALID pick below E* - tie_tol is a
+        contradiction, while an invalid read below E* is recorded (sampled_below_valid_minimum),
+        which is what such a certificate allows.
+    A contradiction makes every energy diagnostic of the run unresolved (no ground/excited label,
+    no energy gap) and is recorded with its values in certificate_check. Engineering scores (mass
+    gap, feasibility, success, exact optimum) do not use energies and are kept. Energies within
+    tie_tol below E* count as E* (ground)."""
+    certified = bool(ground and ground.get("certified") and ground.get("energy") is not None)
+    full = bool(certified and ground.get("unrestricted"))
+    e_star = ground["energy"] if certified else None
+    lowest = sel["lowest_observed_energy"]
+    picks = {s: sel["selections"].get(s) for s in STRATEGIES}
+    contradictions = []
+    if certified:
+        floor = e_star - tie_tol
+        if full and lowest < floor:
+            contradictions.append({"what": "lowest observed energy", "energy": lowest})
+        for s, r in picks.items():
+            if r is not None and r["energy"] < floor and (full or r["valid"]):
+                contradictions.append({"what": f"strategy {s} pick", "energy": r["energy"], "valid": r["valid"]})
+    check = {"status": "not certified" if not certified else ("contradiction" if contradictions else "consistent"),
+             "domain": "full binary model" if full else ("valid one-hot designs" if certified else None),
+             "certified_minimum": e_star, "tie_tol": tie_tol, "contradictions": contradictions}
+    if contradictions:
+        check["note"] = ("energies below the certified minimum: the certificate or the energy evaluation is wrong for "
+                         "this model; energy diagnostics unresolved, engineering scores kept")
+    resolved = certified and not contradictions
     scored = {}
-    full = bool(ground and ground.get("certified") and ground.get("unrestricted"))
-    e_star = ground.get("energy") if ground and ground.get("certified") else None
     for s in STRATEGIES:
-        r = sel["selections"].get(s)
+        r = picks[s]
         if r is None:
             scored[s] = {"exists": False, "feasible": False, "success": {str(t): False for t in thresholds},
                          "exact_optimum": False}
@@ -119,8 +149,10 @@ def score_selection(sel: dict, m_opt: float | None, ground: dict | None = None,
             # engineering feasibility is mandatory under every success definition
             rec["success"] = {str(t): bool(r["feasible"] and gap <= t + 1e-12) for t in thresholds}
             rec["exact_optimum"] = bool(r["feasible"] and abs(r["mass"] - m_opt) <= EXACT_REL * m_opt)
-        if e_star is None:
+        if not certified:
             rec["energy_gap"], rec["state"] = None, "not certified"
+        elif contradictions:
+            rec["energy_gap"], rec["state"] = None, "unresolved: certificate contradiction"
         elif full:
             rec["energy_gap"] = r["energy"] - e_star
             rec["state"] = "ground" if r["energy"] - e_star <= tie_tol else "excited"
@@ -130,8 +162,10 @@ def score_selection(sel: dict, m_opt: float | None, ground: dict | None = None,
             rec["state"] = "unresolved"
         scored[s] = rec
     return {"primary": PRIMARY, "strategies": scored, "valid_rate": sel["valid_rate"],
-            "feasible_rate": sel["feasible_rate"], "lowest_observed_energy": sel["lowest_observed_energy"],
-            "lowest_energy_gap": (sel["lowest_observed_energy"] - e_star) if full else None}
+            "feasible_rate": sel["feasible_rate"], "lowest_observed_energy": lowest,
+            "lowest_energy_gap": (lowest - e_star) if (full and resolved) else None,
+            "sampled_below_valid_minimum": bool(certified and not full and lowest < e_star - tie_tol),
+            "certificate_check": check}
 
 
 def pack_reads(samples: list[dict], energies: list[float] | None, bqm) -> dict:

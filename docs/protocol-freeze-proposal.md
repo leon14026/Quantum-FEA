@@ -45,7 +45,10 @@ The decisions left these details open. Each is fixed in the config and code, and
    - E = round(median annealer time per run ÷ median local-search time per evaluation), per size and annealer;
    - measured in the runtime-matching campaign on the pilots, on the production hardware;
    - frozen in the calibration record. Success never enters it.
-3. **Perturbed-model extension rule (D10).** Extend if the model is uncertified at 120 s and incumbent − bound ≤ 0.01 in the model's energy units (the mass term spans [0, 1]). The rule is offset-invariant, ignores the formulation and uses only solver progress. The extension resumes the same solve, so 300 s is cumulative. A WorkLimit variant exists for determinism and is not used unless approved.
+3. **Perturbed-model extension rule (D10).** Extend if the model is not optimal at 120 s and incumbent − bound ≤ 0.01 in the model's energy units (the mass term spans [0, 1]). The rule is offset-invariant, ignores the formulation and uses only solver progress.
+   - **Cumulative cap.** The extension resumes the same solve. Gurobi 14 resets TimeLimit and WorkLimit on every `optimize` call (measured), so stage 2 gets only 300 s minus what stage 1 used; actual totals and overruns are recorded.
+   - **Certification gate.** A model is certified only if the solver reports optimality, the incumbent is integral, and the recomputed energy, solver objective and solver bound agree within 1e-9·max(1, |E|). This is separate from O1.
+   - **Determinism.** A WorkLimit variant exists for determinism and is not used unless approved.
 4. **Showcase formulation.** The formulation with the highest mean of its SA and SQA calibrated success, ties in the order Q1, Q2, Q3c, Q4. It is fixed in the calibration record (`qfea.calibration.best_formulation`).
 5. **Embedding model.** Each job embeds the larger of the SA- and SQA-calibrated models, an upper bound on what either annealer needs. The Q1 and Q3c graphs do not depend on the weights. Both model sizes are recorded.
 6. **Seeds.** Each seed is 31 bits: the SeedSequence output with its top bit cleared. dwave-samplers' SA rejects seeds ≥ 2³¹ despite its error message (found by the pilot integration test; see Findings).
@@ -74,6 +77,10 @@ The decisions left these details open. Each is fixed in the config and code, and
   - **Additive noise.** At 0.1% of c_max it already exceeds most mass coefficients.
   - **Interpretation.** These settings mainly measure the loss of small coefficients; relative noise preserves structure. This is reported as a limitation, and no setting changed.
 - **The 9-bar perturbed models certify quickly.** Q2 and Q4 under 8-bit quantization and 1% additive noise certified in 4–15 s. The 120 s limit is ample at 9 bars.
+- **Fixed after the independent review of 4bb7dda.**
+  - **Energy scoring.** Scoring did not check run energies against the certified minimum: an energy below E* − tolerance was labelled "ground" with a negative gap. It is now a recorded contradiction: energy diagnostics become unresolved and engineering scores are kept.
+  - **Cumulative cap.** The 300 s cap was not cumulative, because Gurobi 14 resets limits per call; stage 2 now gets only the remaining budget.
+  - **Window margin.** The runner's shutdown margin fell outside the window, so a 2 h session could run 2 h + margin. The margin is now reserved inside the window and the window counts from the command's start, sync included.
 - **Bugs found by the new tests and fixed before any production run.**
   - **SA seeds.** About half the derived seeds were refused by SA.
   - **Q3b encoded-minimum jobs** asked for a calibrated Q3b setting that never exists.
@@ -133,7 +140,7 @@ ANSYS validation remains an open owner task. It does not block the freeze of the
 
 - **Machine drift.** The same configuration ran at 0.67–1.5× in different sessions.
 - **Run order.** Runs are scheduled in job-list order. Every job is self-contained and seeded, so order affects only timing measurements.
-- **Certification and the window.** Certification sessions need a long margin (660 s) so that jobs are not cut at the window end.
+- **Certification and the window.** A certification job starts only if its 630 s maximum fits before the window's hard stop, so certification windows can end with up to 630 s idle per worker.
 
 **Dependencies**
 

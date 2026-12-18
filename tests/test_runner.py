@@ -318,3 +318,78 @@ def test_a_type_split_is_a_complete_part_not_a_smoke_campaign(tmp_path):
     cfg, _ = X.load_config(CFG)
     ids = {j["id"] for j in X.enumerate_jobs(cfg, "quantization_noise") if j["type"] == "perturbed_certification"}
     assert {j["id"] for j in runner.load_jobs(d)} == ids  # same ids as the full experiment
+
+
+# ---------------------------------------------------------------------- strict windows (review of PR #4)
+def test_the_shutdown_margin_is_reserved_inside_the_window_and_restart_keeps_work_pending(tmp_path):
+    marker = tmp_path / "fast"
+    over = synthetic(1, seconds=0.1, actual_seconds=60, fast_marker=str(marker))
+    quick = synthetic(2, seconds=0.1, tag="quick")
+    d = runner.init_campaign(tmp_path, "c", CFG, ["synthetic"], jobs=over + quick)
+    window, margin = 6.0, 2.0
+    t0 = time.time()
+    s = runner.run(d, CFG, workers=2, window=window, margin=margin, log=None, started_at=t0)
+    outside = time.time() - t0
+    assert s["session_seconds"] <= window and outside <= window and s["window_overrun_seconds"] == 0.0
+    assert s["hard_stop_epoch"] == pytest.approx(t0 + window - margin)
+    stop_at = s["terminated_at_epoch"] - t0
+    assert window - margin <= stop_at <= window - margin + 0.2  # terminated at the hard stop, not after the window
+    assert s["terminated_at_deadline"] == [over[0]["id"]] and s["shutdown_seconds"] < margin
+    a = runner.audit(d)
+    assert over[0]["id"] not in {p.stem for p in (d / "runs").glob("*.json")}  # unfinished: pending
+    assert not a["failed_attempts"] and not a["claims_live"] and not list((d / "claims").iterdir())
+    # restart: the unfinished job is still pending and runs again; it is not a failure or a retry
+    marker.write_text("")
+    s2 = runner.run(d, CFG, workers=1, window=60, margin=1, log=None)
+    assert s2["pending_at_start"] == 3 - s["completed_in_session"] and s2["exit_reason"] == "all jobs done"
+    rec = json.loads((d / "runs" / f"{over[0]['id']}.json").read_text())
+    assert rec["attempt"] == 1 and runner.audit(d)["complete"] and not list((d / "failures").iterdir())
+
+
+def test_a_job_whose_maximum_does_not_fit_is_not_started(tmp_path):
+    bounded = synthetic(1, seconds=0.1, bound_seconds=10.0)
+    d = runner.init_campaign(tmp_path, "c", CFG, ["synthetic"], jobs=bounded)
+    s = runner.run(d, CFG, workers=1, window=5.0, margin=1.0, log=None)
+    assert s["exit_reason"] == "window deadline" and s["completed_in_session"] == 0
+    assert "terminated_at_deadline" not in s and s["session_seconds"] < 5.0
+    assert runner.audit(d)["missing"] == 1  # still pending for a longer window
+
+
+def test_the_margin_must_lie_inside_the_window(tmp_path):
+    d = runner.init_campaign(tmp_path, "c", CFG, ["synthetic"], jobs=synthetic(1, seconds=0.01))
+    with pytest.raises(runner.WindowError):
+        runner.run(d, CFG, workers=1, window=10, margin=10, log=None)
+    with pytest.raises(runner.WindowError):
+        runner.run(d, CFG, workers=1, window=10, margin=-1, log=None)
+    with pytest.raises(runner.WindowError):
+        runner.run(d, CFG, workers=1, window=10, margin=1, log=None, started_at=time.time() - 9.5)
+
+
+def test_the_cli_session_including_its_sync_ends_inside_the_window(tmp_path):
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    over = synthetic(1, seconds=0.1, actual_seconds=60)
+    d = runner.init_campaign(tmp_path, "c", CFG, ["synthetic"], jobs=over + synthetic(3, seconds=0.1, tag="q"))
+    t0 = time.time()
+    p = cli_run(d, "--workers", "2", "--window", "9", "--margin", "1", "--sync-remote", str(remote), "--sync-reserve", "3")
+    out, _ = p.communicate(timeout=60)
+    wall = time.time() - t0
+    assert wall <= 9.0 + 0.5, out  # 0.5 s: interpreter start-up before the command's clock starts
+    assert p.returncode == 3  # the overrunning job is still pending
+    summary = json.loads(out[out.rindex("{"):])
+    assert summary["window_overrun_seconds"] == 0.0 and summary["command_seconds"] <= 9.0
+    assert '"stored_total"' in out  # the sync ran inside the reserve
+    sess = json.loads(next((d / "sessions").glob("*.json")).read_text())
+    assert sess["shutdown_reserve_seconds"] == 4.0 and sess["terminated_at_deadline"] == [over[0]["id"]]
+
+
+def test_a_sync_that_cannot_finish_before_the_deadline_is_deferred_without_losing_results(tmp_path):
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    d = runner.init_campaign(tmp_path, "c", CFG, ["synthetic"], jobs=synthetic(2, seconds=0.01))
+    runner.run(d, CFG, workers=1, window=30, margin=1, log=None)
+    before = results(d)
+    with pytest.raises(durable.SyncTimeout):
+        durable.sync(d, str(remote), deadline=time.time() - 1)
+    assert results(d) == before
+    assert durable.sync(d, str(remote))["stored_total"] == 2  # the next sync stores everything

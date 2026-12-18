@@ -123,8 +123,8 @@ Record timings, selected configuration and rationale before examining evaluation
 
 **rc2 budget (2026-12-18; [budget report](docs/computational-budget.md)).**
 
-- **Every approved component:** 71,622 jobs, 20.8 / 42.5 / 154.7 CPU-hours (optimistic / expected / conservative).
-- **On the 4-core Cursor environment:** 6.1 / 14.2 / 64.5 hours of wall time, or 5 / 8 / 34 sessions of 2 hours.
+- **Every approved component:** 71,622 jobs, 20.8 / 42.5 / 158.7 CPU-hours (optimistic / expected / conservative).
+- **On the 4-core Cursor environment:** 6.1 / 14.2 / 66.1 hours of wall time, or 5 / 8 / 35 sessions of 2 hours.
 - **Fallback:** step 1 still fits, so no reduction is proposed.
 
 **Timing pilot (2026-12-16, pilots only, rc1 counts).**
@@ -168,7 +168,7 @@ Record timings, selected configuration and rationale before examining evaluation
    - **Runs.** 12 × 4 × 2 × 11 × 15 = 15,840.
    - **Definitions.** Rounding, zeros, the offset, coefficient order and seeds are defined in `qfea.perturb` and the config.
    - **Interpretation.** Pilot dynamic ranges of 2¹⁹–2³² mean quantization and additive noise mostly erase the small mass coefficients, so these results are read as such. No hardware claim is made.
-   - **Certification (Decision 10).** The 9-bar models (3 levels × 4 formulations × 27 = 324 jobs; 1–2 models each) are certified over all binaries. The limit is 120 s, extended to at most 300 s cumulative when incumbent − bound ≤ 0.01. Incumbent, bound, gap, status, runtime, domain and classification are kept (`qfea.certify`). Exact solves are cached by model key.
+   - **Certification (Decision 10).** The 9-bar models (3 levels × 4 formulations × 27 = 324 jobs; 1–2 models each) are certified over all binaries. The limit is 120 s, extended to at most 300 s cumulative when incumbent − bound ≤ 0.01. Stage 2 gets only the remaining budget, because Gurobi resets limits on each call. A model is certified only when solver optimality, an integral incumbent, and agreement of recomputed energy, objective and bound (1e-9 relative) all hold. Incumbent, bound, gap, status, runtime, domain and classification are kept (`qfea.certify`). Exact solves are cached by model key.
 5. Record logical variables, couplings and density. Repeat offline embedding with fixed graph versions, seeds and timeouts on Pegasus and Zephyr. Report success rates, physical qubits and mean and maximum chain lengths. Retain failed attempts. Simulations and graph estimates cannot establish device performance.
 
 ## Execution (Decision 12)

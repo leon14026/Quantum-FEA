@@ -23,9 +23,9 @@ Data and scripts: `results/timing/budget_rc2.json` (`scripts/budget_rc2.py`), ne
 | | Optimistic | Expected | Conservative |
 | --- | --- | --- | --- |
 | Jobs (all experiments) | 71,622 | 71,622 | 71,622 |
-| CPU hours, including overhead | 20.8 | 42.5 | 154.7 |
-| Wall time, 4 workers (Cursor) | 6.1 h | 14.2 h | 64.5 h |
-| 2-hour sessions | 5 (4 + 1 certification) | 8 (7 + 1) | 34 (25 + 9) |
+| CPU hours, including overhead | 20.8 | 42.5 | 158.7 |
+| Wall time, 4 workers (Cursor) | 6.1 h | 14.2 h | 66.1 h |
+| 2-hour sessions | 5 (4 + 1 certification) | 8 (7 + 1) | 35 (25 + 10) |
 | Peak memory, 4 workers | 0.64 GB | 0.80 GB | 1.28 GB |
 | Storage: result records / compressed durable archives | 0.81 GB / about 0.2 GB | same | same |
 
@@ -44,10 +44,10 @@ Data and scripts: `results/timing/budget_rc2.json` (`scripts/budget_rc2.py`), ne
 | Slack precision sweep | 1,584 | 0.4 | 0.8 | 2.5 |
 | Band tolerance sensitivity | 2,136 | 0.6 | 1.1 | 3.2 |
 | Q3b control | 264 | 0.1 | 0.1 | 0.4 |
-| Simulated coefficient perturbations, with 9-bar certification | 16,164 | 5.1 | 11.0 | 62.9 |
+| Simulated coefficient perturbations, with 9-bar certification | 16,164 | 5.1 | 11.0 | 66.9 |
 | Embedding | 288 | 0.6 | 3.4 | 7.2 |
 | Runner (scheduling, claims, checkpoints) | | 0.2 | 0.2 | 0.2 |
-| **Total** | **71,622** | **20.8** | **42.5** | **154.7** |
+| **Total** | **71,622** | **20.8** | **42.5** | **158.7** |
 
 Rows are rounded; the totals are computed before rounding.
 
@@ -71,7 +71,7 @@ In the conservative case the perturbation experiment dominates: 2 models per cer
 | Local search B | Cost per run equals its annealer's measured cost (the matching rule) |
 | Engineering references, embeddings | **Measured** in the PR #3 probe. Heuristic embeddings at 27 and 44 bars are bounded by the 60 s timeout |
 | Encoded minima (convex MIQP with tie enumeration) | **Measured** on 660 pilot models, now including λ = 316,000 and 1,000,000 |
-| Perturbed 9-bar certification | Optimistic and expected: **measured** today, 4–15 s for Q2 and Q4 under 8-bit quantization and 1% noise (1 and 1.5 models per job). Conservative: **policy bound**, 2 models × (90% at 120 s + 10% extended to 300 s) |
+| Perturbed 9-bar certification | Optimistic and expected: **measured** today, 4–15 s for Q2 and Q4 under 8-bit quantization and 1% noise (1 and 1.5 models per job). Conservative: 2 models × (90% stopping at stage 1 = 120 s, 10% extended to the 300 s cumulative cap = stage 1 + stage 2, + 10 s building per model) + 10 s per job = 306 s. The 300 s cap is enforced by allocating stage 2 only the remaining budget, because Gurobi 14 resets limits per call (measured; tested). **Policy maximum**, as a ceiling: 630 s per job (both models, both stages, overheads), 56.7 CPU-h for the 324 jobs, 17.5–35.4 h on 4 workers |
 | Runner overhead | **Measured:** 3.6 ms per job, including pool start-up (150 synthetic jobs, 2 workers) |
 | Memory | **Measured:** 97–126 MB per worker; scenarios scale it by 1, 1.25 and 2, plus 150 MB for the parent |
 | Storage | **Measured** record sizes: 12.6 kB (SA) and 12.8 kB (SQA) per annealing run with all 100 reads bit-packed; 0.9–2.5 kB for other job types. Archives are tar.gz of the same records |
@@ -81,7 +81,7 @@ In the conservative case the perturbation experiment dominates: 2 models per cer
 **Sessions.** The count assumes campaigns are packed into sessions:
 
 - **Usable time.** Each 2-hour window loses about 30 s at start-up, its margin and half a job per worker at the end.
-- **Certification sessions** use a 660 s margin.
+- **Certification jobs** start only if their 630 s maximum ends before the window's hard stop, so a certification window can end with up to 630 s idle per worker.
 - **One campaign per step** wastes up to one partly used session per campaign. Combining steps 7, 8, 9a and 10 into one campaign avoids this (`docs/execution-guide.md`).
 
 ### Recommended execution order
@@ -96,7 +96,7 @@ In the conservative case the perturbation experiment dominates: 2 models per cer
 8. Main and showcase (3.5 h).
 9. Sensitivity (2.0 h).
 10. Perturbation runs (2.8 h).
-11. Certification in long-margin sessions (0.8 h; up to 15.5 h at the policy bound).
+11. Certification (0.8 h expected; 17.2 h conservative; 17.5–35.4 h if every job ran to the policy maximum).
 12. Embedding (1.1 h).
 13. Audit; durable sync after every session.
 

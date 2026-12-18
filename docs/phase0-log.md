@@ -9,7 +9,7 @@ pip install -r requirements.txt
 python scripts/build_cases.py          # regenerates cases/pilot7.json from the inputs
 python scripts/build_geometries.py     # regenerates cases/eval, cases/pilot and cases/geometry_log.json
 python scripts/build_targets.py        # regenerates cases/targets.json (about 12 s)
-python -m pytest                       # 300 tests, about 70 s
+python -m pytest                       # 314 tests, about 85 s
 python scripts/phase0_checks.py        # writes results/phase0/checks.json
 python scripts/geometry_rationale.py   # writes results/phase0/geometry_rationale.json
 python scripts/timing_pilot.py         # timing pilot (pilots only), about 45 min; see docs/computational-budget.md
@@ -315,6 +315,26 @@ The 12 decisions approved after PR #3 are implemented on branch `phase0-protocol
 - **Energy precision at the top of the grid.** At λ ≥ 316,000 the precision of the energy is coarser than the 1e-9 tie tolerance, by 21–68×. One of 120 models is uncertified and two have open tie enumeration for this reason, and owner decision O1 is proposed.
 - **Quantization reach.** 8-bit quantization zeroes a median 59% of nonzero coefficients.
 - **9-bar perturbed models** certify in 4–15 s.
+
+## Independent review of PR #4 addressed (2026-12-18)
+
+The reviewer's three findings on 4bb7dda were reproduced on that commit and fixed. All checks used synthetic or scaled-down models (about 3 minutes of compute in total, test runs included); no production workload ran.
+
+1. **Energies below the certified minimum.**
+   - **Before.** E* = 1 (full-model certificate) with a read at 0.9 was scored "ground" with gap −0.1.
+   - **Now.** `score_selection` checks the lowest observed energy and every pick against E* − 1e-9. With a full-model certificate any lower energy is a contradiction; with a valid-designs certificate only a valid pick is.
+   - **Effect of a contradiction.** It makes all energy diagnostics of the run unresolved and is recorded with its values. Mass gap, feasibility and success are kept.
+   - **Certification gate.** `certify_perturbed` now also requires the recomputed incumbent energy, the solver objective and the bound to agree (1e-9 relative, separate from O1), with an integral incumbent.
+2. **The 300 s cumulative cap.**
+   - **Measurement.** On gurobipy 14.0.0 both TimeLimit and WorkLimit reset on every `optimize` call. A 1 s stage then a 2.5 s stage ran 3.5 s, and the reviewed code would have allowed 120 + 300 s.
+   - **Fix.** Stage 2 now gets only the remaining budget.
+   - **Scaled test.** At 0.5 s then 1.5 s cumulative on a hard 44-bar model, the total was 1.500 s with a recorded overrun of 0.0003 s (previously 2.003 s).
+   - **Job bound.** A certification job's bound (2 models × (300 s + 10 s) + 10 s = 630 s) is used by the runner's dispatch and by the budget; the conservative budget rose from 154.7 to 158.7 CPU-h.
+3. **Strict windows.**
+   - **Hard stop.** The shutdown margin is now inside the window: running jobs are terminated at window − margin.
+   - **Measured.** With a 6 s window and 2 s margin, the session ended at 4.01 s; previously it ended at 8.05 s, outside the window.
+   - **Window start.** The window counts from the command's start, and `--sync-remote` syncs inside its own reserve or is deferred.
+   - **Restart.** A restart left the terminated job pending, then completed it as attempt 1 with no failure record.
 
 ## Decisions still needed from the owner
 

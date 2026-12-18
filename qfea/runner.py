@@ -21,8 +21,13 @@ Guarantees
     a run with a different config is refused, corrupted results are quarantined and rerun.
   - A killed runner loses only the jobs that were running; its claims are released on resume
     (same host and dead process, or older than stale_seconds).
-  - No job starts unless its expected duration plus a margin fits before the window deadline;
-    SIGTERM/SIGINT stop dispatching and let running jobs finish.
+  - Strict windows: a session ends within `window` seconds of its start (the command's start
+    when started from the CLI). The last `margin` seconds are reserved for shutdown: no job
+    starts unless its expected duration (for policy-bounded jobs, their maximum) ends before
+    the hard stop at start + window - margin; jobs still running at the hard stop are
+    terminated and stay pending, never counted as failures. Each session records its length,
+    its shutdown time and any overrun of the window.
+  - SIGTERM/SIGINT stop dispatching and let running jobs finish, up to the hard stop.
   - Evaluation jobs are refused unless authorized (qfea.experiment.assert_authorized).
   - Failures are recorded, retried up to max_retries, and never replaced by made-up results.
 """
@@ -51,6 +56,25 @@ SCHEMA = 1
 DEFAULT_SECONDS = {"anneal": 15.0, "perturbed_anneal": 15.0, "random_sampling": 2.0, "local_search": 10.0,
                    "engineering_reference": 60.0, "encoded_minimum": 30.0, "perturbed_certification": 330.0,
                    "embedding": 400.0, "synthetic": 1.0}
+
+
+def policy_bound(job: dict, cfg: dict) -> float | None:
+    """Longest a job can take under its own policy, or None when no policy bounds it.
+
+    Perturbed certification: up to 2 distinct models (SA- and SQA-calibrated), each up to the
+    cumulative solver cap (stage 1 plus stage 2, enforced by qfea.certify), plus model building
+    per model and job overhead (config certification.perturbed_models)."""
+    if job["type"] == "perturbed_certification":
+        c = cfg["certification"]["perturbed_models"]
+        return (c["max_models_per_job"] * (c["max_cumulative_seconds"] + c["model_overhead_seconds"])
+                + c["job_overhead_seconds"])
+    if job["type"] == "synthetic" and job.get("bound_seconds") is not None:
+        return float(job["bound_seconds"])
+    return None
+
+
+class WindowError(ValueError):
+    pass
 
 
 class ConfigMismatch(RuntimeError):
@@ -346,13 +370,24 @@ def _git_commit() -> str | None:
         return None
 
 
-def run(d, cfg_path, record_path=None, workers: int | None = None, window: float = MAX_WINDOW, margin: float = 30.0,
-        max_retries: int = 2, auth_path=None, stale_seconds: float = 900.0, log=print, max_jobs: int | None = None) -> dict:
-    """Execute pending jobs of a campaign until done, the window closes, or a signal arrives."""
+def run(d, cfg_path, record_path=None, workers: int | None = None, window: float = MAX_WINDOW, margin: float = 60.0,
+        max_retries: int = 2, auth_path=None, stale_seconds: float = 900.0, log=print, max_jobs: int | None = None,
+        started_at: float | None = None) -> dict:
+    """Execute pending jobs of a campaign until done, the window closes, or a signal arrives.
+
+    The session ends within `window` seconds of `started_at` (default: now). `margin` seconds
+    at the end are reserved for shutdown, so the hard stop for running jobs is
+    started_at + window - margin."""
     d = Path(d)
     window = min(float(window), MAX_WINDOW)
-    t_start = time.time()
-    deadline = t_start + window
+    margin = float(margin)
+    if not 0.0 <= margin < window:
+        raise WindowError(f"the shutdown margin ({margin} s) must be at least 0 and smaller than the window ({window} s)")
+    t_start = float(started_at) if started_at is not None else time.time()
+    deadline = t_start + window  # the session must be over by here
+    hard_stop = deadline - margin  # running jobs are terminated here; the rest is for shutdown
+    if time.time() >= hard_stop:
+        raise WindowError("the window is already used up before the session starts")
     m = check_campaign(d, cfg_path, record_path)
     from .experiment import load_config
 
@@ -370,6 +405,7 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
     pending = [j for j in jobs if j["id"] not in state["completed"] and j["id"] not in state["claims_live"]
                and state["failures"].get(j["id"], 0) <= max_retries]
     session = {"runner": runner_id, "host": host, "pid": os.getpid(), "started": now_iso(), "window_seconds": window,
+               "shutdown_reserve_seconds": margin, "started_epoch": t_start, "hard_stop_epoch": hard_stop,
                "resources": res, "workers": nworkers, "gurobi_slots": lic_max, "git_commit": _git_commit(),
                "pending_at_start": len(pending), "completed_at_start": len(state["completed"]),
                "quarantined_at_start": len(state["corrupted"]), "stale_claims_released": len(state["claims_stale"])}
@@ -402,9 +438,12 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
     def expected(job):
         vals = durations.get(job["type"])
         if vals:
-            return statistics.median(vals) * 1.5
-        base = DEFAULT_SECONDS.get(job["type"], 60.0)
-        return float(job.get("seconds", base)) + 1.0 if job["type"] == "synthetic" else base
+            est = statistics.median(vals) * 1.5
+        else:
+            base = DEFAULT_SECONDS.get(job["type"], 60.0)
+            est = float(job.get("seconds", base)) + 1.0 if job["type"] == "synthetic" else base
+        bound = policy_bound(job, cfg)
+        return max(est, bound) if bound is not None else est  # a policy-bounded job is never cut by the window
 
     def acquire_slot():
         for k in range(lic_max):
@@ -420,7 +459,8 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
                                                 "remaining": remaining, "in_flight": len(inflight),
                                                 "session_rate_per_s": rate,
                                                 "eta_seconds": (remaining / rate) if rate > 0 else None,
-                                                "window_left_seconds": max(0.0, deadline - time.time())})
+                                                "window_left_seconds": max(0.0, deadline - time.time()),
+                                                "hard_stop_in_seconds": max(0.0, hard_stop - time.time())})
 
     exit_reason = "all jobs done"
     last_log = [0.0]
@@ -437,7 +477,7 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
             while (queue and len(inflight) < nworkers and not stop["flag"]
                    and (max_jobs is None or dispatched < max_jobs)):
                 job = queue[0]
-                if time.time() + expected(job) + margin > deadline:
+                if time.time() + expected(job) > hard_stop:
                     stop["flag"], stop["reason"] = True, "window deadline"
                     break
                 if (d / "runs" / f"{job['id']}.json").exists():
@@ -473,8 +513,9 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
                     time.sleep(0.2)
                     continue
                 break
-            if time.time() > deadline + margin and inflight:
-                # a job overran the window: stop the workers; the jobs stay pending (not failures)
+            if time.time() >= hard_stop and inflight:
+                # the hard stop: terminate the workers; their jobs stay pending (not failures)
+                session["terminated_at_epoch"] = time.time()
                 for proc in list(getattr(pool, "_processes", {}).values()):  # no public API for this
                     proc.kill()
                 for _, (job, claim, slot) in inflight.items():
@@ -483,9 +524,10 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
                         slot.unlink(missing_ok=True)
                 session["terminated_at_deadline"] = [j["id"] for j, _, _ in inflight.values()]
                 inflight.clear()
-                stop["flag"], stop["reason"] = True, "window deadline exceeded; running jobs terminated"
+                stop["flag"], stop["reason"] = True, "hard stop reached; running jobs terminated and left pending"
                 break
-            finished, _ = cf.wait(list(inflight), timeout=1.0, return_when=cf.FIRST_COMPLETED)
+            wait_s = min(1.0, max(0.02, hard_stop - time.time()))  # wake at the hard stop, not after it
+            finished, _ = cf.wait(list(inflight), timeout=wait_s, return_when=cf.FIRST_COMPLETED)
             for fut in finished:
                 job, claim, slot = inflight.pop(fut)
                 try:
@@ -526,6 +568,7 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
         elif max_jobs is not None and dispatched >= max_jobs and queue:
             exit_reason = "max_jobs reached"
     finally:
+        t_shutdown = time.time()
         pool.shutdown(wait=True, cancel_futures=True)
         for s, h in old.items():
             signal.signal(s, h)
@@ -550,7 +593,10 @@ def run(d, cfg_path, record_path=None, workers: int | None = None, window: float
             exit_reason = (f"nothing left to dispatch: {len(final['claims_live'])} held by other runners, "
                            f"{exhausted} exhausted their retries")
         write_progress()
+        t_end = time.time()
         session.update(finished=now_iso(), exit_reason=exit_reason, completed_in_session=done_session,
-                       failed_attempts_in_session=failed_session, completed_total=completed_total, total=total)
+                       failed_attempts_in_session=failed_session, completed_total=completed_total, total=total,
+                       finished_epoch=t_end, session_seconds=t_end - t_start, shutdown_seconds=t_end - t_shutdown,
+                       window_overrun_seconds=max(0.0, t_end - deadline))
         atomic_write_json(d / "sessions" / f"{session['started'].replace(':', '')}-{runner_id}.json", session)
     return session

@@ -23,8 +23,24 @@ from pathlib import Path
 from .runner import atomic_write_json, verify_record
 
 
+class SyncTimeout(RuntimeError):
+    """The sync could not finish before its deadline. Local results are intact; the next sync
+    stores them (sync is idempotent)."""
+
+
+_DEADLINE = {"t": None}  # set by sync(deadline=...) for the duration of one sync
+
+
 def _git(cwd, *args, check=True):
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    timeout = None
+    if _DEADLINE["t"] is not None:
+        timeout = _DEADLINE["t"] - time.time()
+        if timeout <= 0:
+            raise SyncTimeout(f"no time left before the window ends (git {args[0]})")
+    try:
+        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        raise SyncTimeout(f"git {args[0]} did not finish before the window ends") from e
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()}")
     return r
@@ -53,10 +69,17 @@ def default_branch(campaign_dir: Path) -> str:
     return f"results/{json.loads((campaign_dir / 'manifest.json').read_text())['campaign']}"
 
 
-def sync(campaign_dir, remote: str, branch: str | None = None, _retry: int = 1) -> dict:
+def sync(campaign_dir, remote: str, branch: str | None = None, _retry: int = 1, deadline: float | None = None) -> dict:
     """Store every verified result not yet on the remote. If the push loses a race with another
     sync, the store is reset to the remote and the sync repeated once (archives are append-only,
-    so nothing is lost)."""
+    so nothing is lost). deadline (epoch seconds): every git call is bounded by it and SyncTimeout
+    is raised when it passes; nothing local is changed or lost by a timed-out sync."""
+    if deadline is not None and _DEADLINE["t"] is None:
+        _DEADLINE["t"] = deadline
+        try:
+            return sync(campaign_dir, remote, branch, _retry)
+        finally:
+            _DEADLINE["t"] = None
     campaign_dir = Path(campaign_dir)
     branch = branch or default_branch(campaign_dir)
     store = _store(campaign_dir, remote, branch)

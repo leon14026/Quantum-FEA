@@ -16,10 +16,14 @@ Examples
 
 from __future__ import annotations
 
-import argparse
-import json
-import sys
-from pathlib import Path
+import time
+
+T0 = time.time()  # the run window counts from the command's start
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -63,10 +67,13 @@ def main(argv=None):
     r.add_argument("--record", default=None)
     r.add_argument("--workers", type=int, default=None)
     r.add_argument("--window", type=float, default=runner.MAX_WINDOW)
-    r.add_argument("--margin", type=float, default=60.0)
+    r.add_argument("--margin", type=float, default=60.0,
+                   help="seconds reserved at the end of the window for shutdown (inside the window)")
     r.add_argument("--max-retries", type=int, default=2)
     r.add_argument("--auth", default=None)
-    r.add_argument("--sync-remote", default=None, help="push results to durable storage when the window ends")
+    r.add_argument("--sync-remote", default=None, help="push results to durable storage before the window ends")
+    r.add_argument("--sync-reserve", type=float, default=300.0,
+                   help="with --sync-remote: extra seconds reserved inside the window for the sync")
     s = sub.add_parser("status")
     s.add_argument("--campaign-dir", required=True)
     s.add_argument("--config", default=None)
@@ -90,12 +97,23 @@ def main(argv=None):
         m = json.loads((d / "manifest.json").read_text())
         print(f"created {d}: {m['n_jobs']} jobs{' (SMOKE: not confirmatory)' if m['smoke'] else ''}")
     elif args.cmd == "run":
+        # the window counts from here; with --sync-remote the sync comes out of the reserved time
+        window = min(args.window, runner.MAX_WINDOW)
+        reserve = args.margin + (args.sync_reserve if args.sync_remote else 0.0)
         sess = runner.run(args.campaign_dir, args.config, record_path=args.record, workers=args.workers,
-                          window=args.window, margin=args.margin, max_retries=args.max_retries, auth_path=args.auth)
+                          window=window, margin=reserve, max_retries=args.max_retries, auth_path=args.auth,
+                          started_at=T0)
         print(json.dumps({k: sess[k] for k in ("exit_reason", "workers", "completed_in_session", "completed_total",
-                                                "total", "failed_attempts_in_session")}, indent=1))
+                                                "total", "failed_attempts_in_session", "session_seconds",
+                                                "window_overrun_seconds")}, indent=1))
         if args.sync_remote:
-            print(json.dumps(durable.sync(args.campaign_dir, args.sync_remote), indent=1))
+            try:
+                print(json.dumps(durable.sync(args.campaign_dir, args.sync_remote, deadline=T0 + window), indent=1))
+            except durable.SyncTimeout as e:
+                print(json.dumps({"sync": "deferred to the next session", "reason": str(e)}, indent=1))
+        elapsed = time.time() - T0
+        print(json.dumps({"command_seconds": elapsed, "window_seconds": window,
+                          "window_overrun_seconds": max(0.0, elapsed - window)}, indent=1))
         return 0 if sess["completed_total"] == sess["total"] else 3  # 3: campaign not yet complete
     elif args.cmd == "status":
         rep = runner.audit(args.campaign_dir, args.config)

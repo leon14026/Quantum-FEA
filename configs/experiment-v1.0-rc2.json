@@ -588,13 +588,23 @@
     "status per stage",
     "runtime",
     "certification domain",
-    "classification certified/unresolved"
+    "classification certified/unresolved",
+    "solver time per stage and in total",
+    "overrun past the cumulative cap",
+    "agreement check values"
    ],
-   "unresolved": "never imputed; attribution needs certification; ordinary engineering success is always scored"
+   "unresolved": "never imputed; attribution needs certification; ordinary engineering success is always scored",
+   "cumulative_enforcement": "Gurobi 14 applies TimeLimit and WorkLimit to each optimize() call separately (measured), so stage 2 is given only max_cumulative minus the budget stage 1 used; total solver time and any overrun are recorded per model (qfea.certify; tests/test_certify.py measures it)",
+   "certification_gate": "certified only if the solver reports optimality, the incumbent is integral (1e-6), and the energy recomputed from the model, the solver objective and the solver bound agree within 1e-9 * max(1, |E|); otherwise 'unresolved' with the reason. The model-aware tolerance of owner decision O1 is separate",
+   "max_models_per_job": 2,
+   "model_overhead_seconds": 10,
+   "job_overhead_seconds": 10,
+   "job_time_bound_seconds": "2 models x (300 s cumulative + 10 s model building and limit overshoot) + 10 s = 630 s; the runner starts a certification job only if this maximum ends before the window's hard stop (qfea.runner.policy_bound)",
+   "extension_gap": 0.01
   },
   "unperturbed_models": "convex MIQP with tie enumeration and a full-binary-model proof (qfea.verify.encoded_minimizers)",
   "implementation": "qfea.certify",
-  "sessions": "certification jobs can take up to 2 x 300 s; run them in their own sessions with --margin 660 so no job is cut at the window end"
+  "sessions": "certification jobs are started only when their 630 s maximum fits before the hard stop, so no special margin is needed; a window can end with up to 630 s idle per worker"
  },
  "execution": {
   "primary_platform": "Cursor environment, 4 CPU cores",
@@ -618,7 +628,8 @@
    "3": "campaign not yet complete (window, signal, jobs held by another runner, or retries exhausted)",
    "1": "status: incomplete"
   },
-  "budget": "results/timing/budget_rc2.json (scripts/budget_rc2.py); docs/computational-budget.md"
+  "budget": "results/timing/budget_rc2.json (scripts/budget_rc2.py); docs/computational-budget.md",
+  "windows": "strict: a session ends within its window (<= 7,200 s) counted from the command's start. The last --margin seconds (default 60) are reserved for shutdown, plus --sync-reserve (default 300) when --sync-remote is used; running jobs are terminated at the hard stop (window - reserve) and stay pending; every session records its length, shutdown time and window overrun"
  },
  "optional_research": {
   "adaptive_penalty_selection": "docs/adaptive-penalty-research.md; exploratory, pilots only, never influences primary calibration"
