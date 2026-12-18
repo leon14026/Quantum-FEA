@@ -1,139 +1,164 @@
-# Proposed experimental configuration v1.0-rc1: review notes
+# Configuration v1.0-rc2: approved design, implementation review and freeze proposal
 
-**Status: proposed, not frozen.** `configs/experiment-v1.0-rc1.json` collects every setting the confirmatory experiment needs. Before it is frozen it needs an independent review and the owner's approval of the decisions listed below.
+**Status: APPROVED DESIGN — PENDING IMPLEMENTATION REVIEW AND FORMAL FREEZE.** The owner and the independent reviewer approved the 12 protocol decisions after PR #3. `configs/experiment-v1.0-rc2.json` records them. `configs/experiment-v1.0-rc1.json` is kept unchanged for traceability. Nothing is frozen, no evaluation outcome has been opened, and neither the calibration campaign nor the benchmark has been run.
 
-Nothing in it came from evaluation geometries. Pilot geometries supplied the timing, threshold and ground-state evidence, and no threshold was chosen by how any solver or encoding performed. The engineering model and research scope are unchanged, and ANSYS validation is the owner's and is not touched here.
+Everything here comes from pilot geometries, synthetic jobs or the configuration itself. The engineering model and scope are unchanged. ANSYS validation is the owner's task and is not touched or marked complete.
 
-Evidence behind this note:
+Evidence:
 
-- `docs/computational-budget.md` (runtime and hardware)
-- `docs/threshold-sensitivity.md` (g, success thresholds, exact ground states)
-- `docs/phase0-log.md` (timing-pilot entry)
+- `docs/computational-budget.md` (rc2 budget at the top, PR #3 timing pilot below it)
+- `docs/execution-guide.md` (how to run on the 4-core Cursor environment)
+- `docs/phase0-log.md` (entry of 2026-12-18)
+- `results/phase0/encoded_minima_pilot.json` (660 pilot models, now including λ = 316,000 and 1,000,000)
+- `results/phase0/conditioning_rc2.json` (dynamic range and quantization reach of 1,320 pilot models)
+- `results/timing/timing_rc2.json`, `results/timing/budget_rc2.json`
 
-## What the configuration fixes
+## Approved decisions
 
-| Area | Proposed setting | Config key |
+| # | Decision | Config | Implementation | Tests |
+| --- | --- | --- | --- | --- |
+| 1 | g = 0.001; slack precision rule for Q2 and Q4, max-bit safeguard, per-instance check; numerical limits documented | `formulations.slack_precision`, `numerical_limits` | `qfea.calibration.slack_bits` (flags capped bits) | `test_calibration`, `test_qubo_rule` |
+| 2 | Primary success: valid one-hot, every frozen engineering constraint, mass gap ≤ 1% of the certified optimum. Feasibility mandatory everywhere. Secondary: exact optimum (1e-9 relative), 0.5%, 2%. Per size and difficulty | `metrics` | `qfea.selection.score_selection` | `test_selection` |
+| 3 | Random sampling at 100 and 100,000 designs from one sequence (two checkpoints); exploratory | `solvers.random_sampling` | `qfea.controls.random_sampling` | `test_controls` |
+| 4 | Local search A (100 restarts) and B (runtime-matched to SA and to SQA), steepest single-member moves, lightest feasible candidate ever evaluated | `solvers.local_search` | `qfea.controls.local_search`, `qfea.runtime_match` | `test_controls`, `test_runtime_match`, `test_pipeline` |
+| 5 | Strategies A (lowest energy), B (lowest feasible energy), C (lightest feasible, primary); deterministic tie-breaks; no repair | `selection` | `qfea.selection.select_reads` | `test_selection` |
+| 6 | One global configuration per formulation × annealer: highest mean success over the 12 pilots, equal instance weight, deterministic ties; diagnostics never override | `calibration` | `qfea.calibration.select` (exact fractions) | `test_calibration` |
+| 7 | λ grid of 11 values to 1,000,000; κ {1.5, 4.0}; Q3c centres {0.5, 0.75}; 21,120 calibration runs | `calibration` | `qfea.calibration.configurations` | `test_calibration`, `test_experiment` |
+| 8 | 100 reads, 1,000 sweeps, 30 seeds, Trotter 8, 1 thread; sensitivity at 4,000 sweeps with 10 seeds on the 12-instance subset | `solvers`, `experiments.schedule_check` | `qfea.solvers`, `qfea.experiment` | `test_solvers`, `test_experiment` |
+| 9 | Quantization 4/6/8 bits; additive 0.1–5%; relative 1/2/5%; 15 seeds deterministic, 3 draws × 5 seeds stochastic; 15,840 runs; "simulated coefficient perturbations" | `experiments.quantization_noise` | `qfea.perturb` | `test_perturb` |
+| 10 | Perturbed 9-bar models: 120 s, extended to at most 300 s cumulative by an objective rule; incumbent, bound, gap, status, runtime, domain, classification kept | `certification` | `qfea.certify` | `test_certify`, `test_pipeline` |
+| 11 | Geometry-level statistics; 6 contrasts; 10,000 stratified bootstrap resamples; exact sign-flip; Holm α = 0.05; effects in pp with a 5 pp practical reference reported separately | `statistics` | `qfea.stats.family_report` | `test_stats` |
+| 12 | Cursor, 4 cores: ≤ 4 single-thread workers, windows ≤ 2 h, checkpoints, resume, durable storage, guards, audit | `execution` | `qfea.runner`, `qfea.durable`, `scripts/run_experiment.py` | `test_runner`, `test_experiment` |
+
+Optional extension: `docs/adaptive-penalty-research.md` (documentation only; not scheduled, never on evaluation cases, never influencing calibration).
+
+## Implementation choices made here, for review
+
+The decisions left these details open. Each is fixed in the config and code, and each can be changed before the freeze.
+
+1. **Local search (D4).**
+   - **Objective.** Lexicographic (band violation, mass), using exact stiffness. Steepest strict improvement over every single-member size change, scanned in bar order then catalogue order.
+   - **Restarts.** Restart r starts from a uniform admissible design drawn from `SeedSequence([seed, r])`. A restart stops at a local optimum or after 50·Σn_i steps.
+   - **Candidates.** Every evaluated neighbour is a candidate, confirmed with `validate_design`.
+   - **Variant B.** A step runs only if its whole neighbourhood fits the remaining evaluation budget. The restart in progress when the budget runs out is recorded as incomplete.
+2. **Runtime matching (D4).** Wall-clock matching is turned into an evaluation budget before evaluation:
+   - E = round(median annealer time per run ÷ median local-search time per evaluation), per size and annealer;
+   - measured in the runtime-matching campaign on the pilots, on the production hardware;
+   - frozen in the calibration record. Success never enters it.
+3. **Perturbed-model extension rule (D10).** Extend if the model is not optimal at 120 s and incumbent − bound ≤ 0.01 in the model's energy units (the mass term spans [0, 1]). The rule is offset-invariant, ignores the formulation and uses only solver progress.
+   - **Cumulative cap.** The extension resumes the same solve. Gurobi 14 resets TimeLimit and WorkLimit on every `optimize` call (measured), so stage 2 gets only 300 s minus what stage 1 used; actual totals and overruns are recorded.
+   - **Certification gate.** A model is certified only if the solver reports optimality, the incumbent is integral, and the recomputed energy, solver objective and solver bound agree within 1e-9·max(1, |E|). This is separate from O1.
+   - **Determinism.** A WorkLimit variant exists for determinism and is not used unless approved.
+4. **Showcase formulation.** The formulation with the highest mean of its SA and SQA calibrated success, ties in the order Q1, Q2, Q3c, Q4. It is fixed in the calibration record (`qfea.calibration.best_formulation`).
+5. **Embedding model.** Each job embeds the larger of the SA- and SQA-calibrated models, an upper bound on what either annealer needs. The Q1 and Q3c graphs do not depend on the weights. Both model sizes are recorded.
+6. **Seeds.** Each seed is 31 bits: the SeedSequence output with its top bit cleared. dwave-samplers' SA rejects seeds ≥ 2³¹ despite its error message (found by the pilot integration test; see Findings).
+   - **Shared seeds.** Calibration configurations share seeds within a cell. The sensitivity experiments share stream 50000. The main experiment is independent of both.
+7. **Calibration record.** Two stages, built by `scripts/build_calibration_record.py`:
+   - **Stage 1** fixes the settings for the runtime-matching campaign.
+   - **Final** adds the matching budgets.
+   - **Refused inputs.** The builder refuses incomplete or smoke campaigns, other configurations, unresolved pilot optima and mixed hosts.
+8. **Unlisted noise details.**
+   - Additive noise also perturbs zero linear biases.
+   - Absent couplings stay absent.
+   - The offset is never perturbed.
+   - Nothing is clipped.
+   - Coefficients are visited in the model's own order.
+
+## Findings during implementation
+
+- **Energy resolution at the new weights (D7, D1).** 119 of the 120 new pilot models certify (12 pilots × 5 models × 2 weights), and 117 also complete their tie enumeration.
+  - **Exception.** 44-bar medium Q2 at λ = 1,000,000 fails the 1e-9 agreement check between the solver objective and the direct energy (they differ by 1.04e-9). It is recorded as unresolved.
+  - **Open tie enumeration.** For two more models at 1,000,000 (27-bar easy Q3c at f = 0.75, 44-bar easy Q1), the second solve, which excludes the minimizer to prove there is no tie, fails the same check. Their minimum is certified but their ground class is unresolved.
+  - **Cause.** Three valid evaluations of the same state differ by up to 1.0e-8. The bound ε·Σ|coefficients| is 21× the tie tolerance at 316,000 and 68× at 1,000,000.
+  - **Unaffected.** Engineering success uses mass and exact feasibility, so it does not change.
+  - **Affected.** Energy tie-breaks, ground/excited labels and tie enumeration at these weights are unreliable below about 1e-8. See decision O1.
+- **Quantization reach (D9).** Pilot dynamic ranges are 2¹⁹–2³².
+  - **Quantization.** It rounds to zero a median of 59% of nonzero coefficients at 8 bits, 79% at 6 bits and 93% at 4 bits. At 44 bars the 8-bit median is 82–86%.
+  - **Additive noise.** At 0.1% of c_max it already exceeds most mass coefficients.
+  - **Interpretation.** These settings mainly measure the loss of small coefficients; relative noise preserves structure. This is reported as a limitation, and no setting changed.
+- **The 9-bar perturbed models certify quickly.** Q2 and Q4 under 8-bit quantization and 1% additive noise certified in 4–15 s. The 120 s limit is ample at 9 bars.
+- **Fixed after the independent review of 4bb7dda.**
+  - **Energy scoring.** Scoring did not check run energies against the certified minimum: an energy below E* − tolerance was labelled "ground" with a negative gap. It is now a recorded contradiction: energy diagnostics become unresolved and engineering scores are kept.
+  - **Cumulative cap.** The 300 s cap was not cumulative, because Gurobi 14 resets limits per call; stage 2 now gets only the remaining budget.
+  - **Window margin.** The runner's shutdown margin fell outside the window, so a 2 h session could run 2 h + margin. The margin is now reserved inside the window and the window counts from the command's start, sync included.
+- **Bugs found by the new tests and fixed before any production run.**
+  - **SA seeds.** About half the derived seeds were refused by SA.
+  - **Q3b encoded-minimum jobs** asked for a calibrated Q3b setting that never exists.
+  - **Embedding jobs** had no annealer to resolve their calibrated model.
+  - **Certification records** kept tuple-keyed samples that cannot be written as JSON.
+  - **Mirror-image designs** were separated by float rounding in selection tie-breaks; every comparison now has a tolerance.
+  - **A runner sharing a campaign** reported "all jobs done" while another runner still held jobs.
+  - **SQA records** carried a 22 kB per-read replica dump (dropped; records are now 12.8 kB).
+  - **Durable restore** trusted archive member paths.
+- **Counts verified from the enumeration.**
+  - **Required counts:** 21,120 calibration runs, 15,840 perturbed runs and 324 certification jobs.
+  - **Total:** 71,622 jobs, including encoded minima per annealer, references, matching and embedding.
+
+## Outstanding decisions before the freeze
+
+| | Decision | Recommendation |
 | --- | --- | --- |
-| Instances | 20 evaluation geometries × 3 levels = 60 core instances; 18 showcase cases; sensitivity subset = the first evaluation geometry of each size × 3 levels | `instances` |
-| Formulations | Q1, Q2 (half the Q4 weight), Q3c, Q4; λ_one = κ·U_ref; slack bits by the precision rule at g = 0.001 | `formulations` |
-| Samplers | SA (dwave-samplers 1.9.0) and SQA (OpenJij 0.13.0, Trotter 8), both 100 reads × 1,000 sweeps and single-threaded | `solvers` |
-| Controls | Random sampling and local search (definitions proposed, not implemented) | `solvers` |
-| Seeds | SeedSequence per (stream, case, level, method, replicate); stream bases fixed | `seeds` |
-| Calibration | 12 pilot instances; 9 target weights × 2 values of κ (or 2 Q3c centres); 10 seeds; one global setting per formulation and sampler | `calibration` |
-| Metrics | Run result = lightest verified-feasible read. Primary: success at 1% of the certified optimum. Secondaries listed in the config | `metrics` |
-| Statistics | Geometry as unit (20 clusters, 5 per size, targets nested); paired contrasts within sampler; exact two-sided cluster sign-flip test; Holm over 6 primary contrasts; stratified geometry bootstrap for intervals | `statistics` |
-| Treatment | Infeasible and invalid reads count as failures; unresolved references are reported, not imputed | `treatment` |
-| Runtime | Per-stage wall time, single-threaded, descriptive only | `runtime_measurement` |
+| O1 | Energy tolerance at large λ (finding above) | Model-aware tolerance, tol = max(1e-9, 64·ε·Σ\|coefficients\|), recorded per model, for MIQP agreement, tie enumeration, selection tie-breaks and ground/excited labels. Until decided: unchanged, with failures recorded as unresolved |
+| O2 | Showcase formulation rule (choice 4) | Accept |
+| O3 | Embedding model rule (choice 5) | Accept |
+| O4 | Certification models per job. The SA and SQA settings may differ, so up to 648 solves rather than 324 | Certify both distinct models (implemented; identical models are solved once). The conservative budget assumes 648 |
+| O5 | Extension criterion (choice 3) and time limit vs WorkLimit | Accept the gap rule with time limits. Wall time stays machine-dependent but is recorded per stage |
+| O6 | Durable storage remote. The repository is public, so a results branch on origin publishes raw evaluation outcomes as they arrive | A private remote for raw results; publish after analysis |
+| O7 | Cursor environment details: is storage persistent, can it push to the chosen remote, licence count for Gurobi? | Confirm before step 2 of the freeze procedure |
+| O8 | Local-search details (choice 1) and runtime-matching rule (choice 2) | Accept |
 
-## Changes the pilot supports (included in rc1)
+ANSYS validation remains an open owner task. It does not block the freeze of the computational protocol, but it bounds the engineering conclusions.
 
-1. **Encoded minima by convex MIQP.**
-   - **Old route fails.** The unrestricted BQP route (`gurobi_minimum`) certified only 9-bar Q1 and Q3 within 120 s.
-   - **New route works.** The MIQP over valid designs and integer slacks certifies every pilot model in under 0.25 s, and it agrees with enumeration on the 9-bar pilot. When λ_one exceeds the valid minimum, the valid minimum is the unrestricted one, which the λ_one rule guarantees.
-   - **Ties.** One optimizer certifies the minimum energy, not the class of every minimizer. Each model's tied designs are therefore enumerated with no-good cuts (`qfea.verify.encoded_minimizers`), and designs up to 1e-7 above the minimum are reported as near ties. On the 540 pilot models every minimum is unique, the next design is at least 2.0e-6 above, and enumeration costs a second solve (at most 0.41 s per model).
-   - **Full binary model.** The MIQP covers valid one-hot designs only, so ground-state claims also need proof that no invalid state is lower or tied.
-     - **Penalty bound.** λ_one − E* > 1e-7 is that proof.
-     - **Fallback.** Failing that, a separate Gurobi certificate over the invalid states can provide it. Otherwise the ground-state diagnostics are unresolved, and feasible-read success is unaffected.
-     - **Pilot check.** All 540 pilot models pass the bound: minimum margin 0.525, minimum λ_one/E* of 1.5, which is κ.
-   - **Proposal.** Certify every distinct unperturbed model in the experiment, with its ties and a full-model proof.
-   - **Exception.** Quantized and noisy models lose the structure the MIQP needs. They stay with time-limited BQP at 9 bars and are reported as unresolved when not certified.
-2. **CBC fix and agreement rule.** CBC's default objective cutoff increment made it return the second-lightest design of the 44-bar easy pilot as "optimal". The Phase 0 checks had recorded the 2.1e-5 discrepancy, but the log said the two backends agreed. It is now fixed with a regression test. The proposal requires Gurobi and CBC to agree to 1e-12 relative on every engineering reference; any disagreement marks the instance unresolved until it is explained.
-3. **Pinned SQA threads and Trotter number.**
-   - **Threads.** OpenJij 0.13 defaults to all cores, which would make SQA timings machine-dependent and unfair to single-threaded SA. The wrapper now pins 1 thread and Trotter 8.
-   - **Same samples.** With the same seed, 1 and 2 threads give identical samples.
-4. **New secondary measures.** These are exact and cheap, and they separate encoding limits from sampler behaviour:
-   - **Ground class per model and threshold:** all minimizers succeed, no minimizer succeeds, mixed, or unresolved (incomplete tie enumeration, or a near tie that would change the class).
-   - **Lowest observed energy gap per run** (lowest observed energy minus E*), and the ground-state hit rate: how often that gap is within 1e-9. A run's lowest-energy read can itself be excited, so it is never taken as the ground state on its own.
-   - **Success source:** for each success, "ground-state read" if the run result's energy is within 1e-9 of E*, otherwise "excited read", whether or not it was the lowest energy the run saw (`qfea.attribution.classify_run`).
-   - **Success-set size** per instance at each threshold.
-5. **A per-instance precision check** (see `docs/threshold-sensitivity.md`): 0.1·g·m_ref ≤ 0.0005·m_opt. Failing instances are flagged, not dropped.
-6. **Run order.** Runs are interleaved across methods in a seeded random order within each instance. Between-session machine drift (up to 1.5× measured) must not line up with method.
-7. **Inference across geometries** (`qfea.stats`). The 60 targets share 20 geometries, so the geometry is the unit:
-   - **Interval.** Within each size, resample the five geometry IDs with replacement, carrying all of a geometry's targets, both methods and every replicate together.
-   - **Unresolved targets** get weight 0 and are listed; every resolved target gets weight 1.
-   - **Test.** Each primary p-value comes from an exact two-sided cluster sign-flip test over all 2^20 sign patterns of the geometry sums, before Holm.
-   - **Synthetic checks** (`tests/test_stats.py`) confirm that resamples keep whole geometries, five per size, every target and replicate, and every method pair. On a synthetic data set with a shared geometry effect, resampling targets instead of geometries gave an interval 1.7× narrower that excluded zero, (0.039, 0.211). The geometry interval, (−0.014, 0.273), included zero, and the sign-flip p was 0.14.
-8. **Perturbation plan** (`qfea.perturb`).
-   - **Quantization is deterministic** (round to the nearest of 2^(b−1)−1 levels per sign after common scaling), so each of its three settings is one model sampled with 15 distinct seeds.
-   - **Additive and relative noise are stochastic,** with 3 independent draws × 5 seeds per setting.
-   - **Exact solves are cached by a SHA-256 model key.** The 9-bar exact solves fall from 324 to 252 (12 × (3 + 6 × 3)). Sampled runs are unchanged at 12,960.
+## Methodological risks
 
-## Decisions needing owner approval
+**Encoding and metrics**
 
-1. **g = 0.001.** Recommended: keep it. See the threshold report.
-2. **Success thresholds 1% primary; 0.5% and 2% secondary.** Recommended: keep them, plus exact-optimum success. Success rates are reported per size only, never pooled across sizes.
-3. **Random-sampling control budget.**
-   - **The problem.** 100,000 designs per run is near-certain to succeed at 9 bars (above 99.8% at 1%), and essentially never succeeds at 27 and 44 bars.
-   - **Option (a):** keep it and pre-register 9 bars as a sanity tier, outside the primary contrasts. This matters only if a control enters a primary contrast, which it does not in rc1.
-   - **Option (b):** match it to the annealers' reads, at 100 designs.
-   - **Option (c), recommended:** report both budgets, labelled exploratory. The cost is negligible.
-4. **Local-search budget and neighbourhood.** Not implemented. Its definition needs approval before implementation.
-5. **Calibration selection criterion.**
-   - **The issue.** The mean success rate over the 12 pilot instances pools sizes whose 1% success sets differ by four orders of magnitude, so the 44-bar pilots, where success is easiest to hit, can dominate the choice.
-   - **Alternatives:** the mean of per-size success ranks, or the mean of per-size success rates. Each is still decided on pilots only.
-6. **Weight grid upper bound.**
-   - **Pilot evidence.** The pilot weights needed span 27–58,820. The grid's 100,000 only just covers the hardest pilot.
-   - **Risk.** On evaluation instances the weight needed may exceed the grid. Q4 and Q2 ground states would then be infeasible at every grid point.
-   - **Recommendation.** Keep the grid, which a change would retune, and report each evaluation instance's weight needed against the calibrated λ. That is an instance property from the exact reference, computed after the freeze.
-7. **Q3c centre grid {0.5, 0.75}.** On the pilots, the certified ground state is within 1% of the optimum in 0 of 108 cells at f = 0.5 and 1 of 108 at f = 0.75, so Q3c's attainable performance is set largely by this grid. Decide whether the grid should reach nearer the flexible band edge (for example 0.9) before calibration. Either way it is decided by sampler success on pilots, as now.
-8. **Noise scale in the perturbation experiments.**
-   - **The problem.** Additive noise relative to the largest coefficient (about λ) swamps the mass terms (about 1/n) at every proposed level when λ is large.
-   - **Choices:** relative to the largest coefficient (hardware-like), or per-coefficient relative noise only. Either way, label it.
-9. **Sensitivity subset, replicate counts, Holm family, sign-flip test and geometry-bootstrap settings,** as listed in `open_decisions`.
-10. **Time limit for the 252 exact solves of perturbed 9-bar models.** Q2 and Q4 did not certify in 120 s even unperturbed. A 30 s limit would save about 4 CPU-hours.
-11. **Execution platform.** See `docs/computational-budget.md`. The plan fits a modest multi-core machine, and no cloud or HPC allocation is needed.
-
-## Remaining weaknesses, biases and degrees of freedom
-
-**Encoding and metric interactions**
-
-- **Q1 and Q3 mostly succeed through excited reads.**
-  - **Ground states.** Their certified minimizers, all unique, are within 1% of the optimum in 1 of 324 pilot cells (Q3 at f = 0.75, 9-bar medium, λ = 10). Q1 and Q3 at the midpoint never are.
-  - **Consequence.** In the other cells, a sampler that finds ground states more reliably can score lower. The primary contrasts Q4 − Q1 and Q3c − Q1 therefore measure encoding geometry together with the spread a sampler leaves above the ground state. They are not a comparison of how well each model is solved.
-  - **Mitigation.** Secondary measures 4 above make this visible per model and per run, but they do not remove it.
-- **The run-result rule rewards spread.** "Lightest verified-feasible read" selects with an exact verifier. Any formulation that spreads reads near the band edge benefits. The pure-QUBO view (lowest-energy read) is kept as a secondary measure.
-- **A finite-bit model's minimum can be infeasible even above the continuous weight needed.** It happened once in 60 pilot cells. Attribution therefore needs the certified minimum of the exact model that was sampled, not the continuous threshold.
-- **Q2 at half weight matches Q4 exactly.** It had the same minimum in all 108 pilot cells. Differences between them are about slack structure (two slacks, up to one extra bit) and sampler dynamics, not ground states.
+- **Q1 and Q3 succeed mostly through excited reads.** Their certified minima are within 1% of the optimum in 1 of 396 pilot cells. The contrasts Q4 − Q1 and Q3c − Q1 therefore measure encoding geometry together with sampler spread. The selection strategies and ground classes make this visible but do not remove it.
+- **Strategy C rewards spread.** It selects with an exact verifier, so a formulation that spreads reads near the band edge benefits. Strategies A and B are kept as secondary measures.
+- **Equal reads and sweeps are not equal work.** SQA with Trotter 8 costs about 5–8× SA per run. All primary contrasts are within one annealer, and SA versus SQA is exploratory. Nothing here supports a claim of quantum advantage.
+- **Simulated perturbations are not hardware.** They are simulated coefficient perturbations on a classical computer. At these dynamic ranges, quantization and additive noise mostly erase small coefficients (finding above).
 
 **Calibration**
 
-- **One pilot geometry per size.** Calibration transfers from 4 geometries to 20. A setting that suits a pilot's quirks may not generalize, and this cannot be checked without evaluation data. Report per-size calibration optima as diagnostics.
-- **Global setting across sizes.** Weights needed spanning three orders of magnitude mean one λ is a compromise. The selection criterion (decision 5) decides which sizes it favours.
-- **Grids bound performance.** The λ grid, the κ grid and the Q3c centre grid are researcher degrees of freedom. Fixing them before calibration, as here, is the control. Their limits should be stated as limits of the conclusions.
-- **Default SA temperature range.** dwave-samplers derives β from the model's coefficients. Different formulations and weights therefore get different effective schedules, so part of any formulation effect is a schedule effect. The β range used is recorded per run but not equalized.
+- **Transfer.** Calibration transfers from 4 pilot geometries to 20 evaluation geometries.
+- **One global setting.** One configuration per formulation × annealer compromises across sizes whose weights needed span three orders of magnitude. Per-size optima are diagnostics only.
+- **The grids bound performance.** The λ, κ and centre grids are fixed before calibration. Their limits are limits of the conclusions.
+- **Precision at the top of the grid.** Above 316,000 the energy precision limits apply (O1).
 
-**Metrics and statistics**
+**Controls**
 
-- **Thresholds are scale-dependent.**
-  - 1% admits 1–5 designs at 9 bars and 18,000 or more at 44 bars.
-  - Per-size reporting and success-set sizes help.
-  - Pooled contrasts are averages over a deliberately mixed instance set and should be read that way.
-- **9 bars is near-enumerable.** Success there mostly tests correctness. Expect ceiling effects in both samplers and controls.
-- **Few clusters.** Inference rests on 20 geometries, 5 per size. A geometry bootstrap within one size has only 126 distinct resamples, so per-size intervals are descriptive. Percentile intervals from 20 clusters can undercover, which is why each p-value comes from the exact sign-flip test rather than the bootstrap. The two can disagree near the threshold, and the test is the pre-registered decision rule.
-- **Many secondary measures.** They are all labelled exploratory. Only the 6 primary contrasts carry the Holm-corrected inference.
-- **Difficulty levels are defined by feasible fraction,** an engineering property. They need not track sampler difficulty, and the levels should not be read as solver difficulty.
+- **Random sampling at 9 bars** is near-certain to succeed, while at 27 and 44 bars it essentially never does. On the 44-bar pilot, local search A reached a 12.6% gap. These are honest baselines, not tuned ones.
+- **Runtime matching depends on hardware.** It is fixed once, on one machine, before evaluation. Each matched run records its own wall time, so the realized ratio is reported.
 
-**Runtime**
+**Statistics**
 
-- **Machine drift.** The same configuration took up to 1.5× longer in a different session on this shared cloud machine. Runtime stays descriptive, and only runs measured in the same session, with interleaved order, should be compared.
-- **Runtime depends on the weights.** The interleaved check (in `docs/computational-budget.md`) separates this from drift: on the 44-bar pilot, run time ranged from 0.50 to 1.49 times the timing configuration across the weight settings. Runtime comparisons between formulations therefore partly reflect their coefficients. Per-run time is recorded.
-- **Equal reads × sweeps is not equal compute.** SQA with Trotter 8 costs 6.4–8.3× SA per run. All primary contrasts are within a sampler. SA-versus-SQA comparisons are exploratory, and none of this supports any claim of quantum advantage.
+- **Few clusters.** Inference rests on 20 geometries. Per-size intervals have only 126 distinct resamples and are descriptive.
+- **The sign-flip test is the decision rule.** It is pre-registered and can disagree with the bootstrap near the threshold.
+- **Practical significance is reported separately** against ±5 pp.
 
-**References**
+**Runtime and execution**
 
-- **Exact references are certified, not assumed.** The CBC bug shows why both backends and an agreement rule are needed. The rest of the reference chain (validate_design, cuts, weight needed) is unchanged from PR #2.
-- **Perturbed models at 14–44 bars have no exact minimum.** Quantized and noisy models there will have no certified minimum, so attribution in those experiments is limited to 9 bars. Even there, Q2 and Q4 may stay unresolved at the time limit.
-- **Encoded minima depend on Gurobi.** The MIQP certifier needs Gurobi (here the restricted pip licence, which caps model size; every pilot model fits). CBC reproduces the engineering references but cannot solve the MIQP. An open-source route (for example SCIP) would make the encoded minima reproducible without a commercial solver; it is not implemented.
+- **Machine drift.** The same configuration ran at 0.67–1.5× in different sessions.
+- **Run order.** Runs are scheduled in job-list order. Every job is self-contained and seeded, so order affects only timing measurements.
+- **Certification and the window.** A certification job starts only if its 630 s maximum fits before the window's hard stop, so certification windows can end with up to 630 s idle per worker.
 
-## What stays exploratory
+**Dependencies**
 
-Everything run so far: the timing pilot, the threshold study, the encoded-minimum characterization and all calibration-related evidence. All of it is on pilot geometries and is exploratory. Confirmatory results begin only after this configuration is approved, hashed and frozen, and every confirmatory result file records the config hash.
-
-Deviations after the freeze go in a dated deviation log, each with its reason. They are never edited into the frozen file.
+- **Encoded minima and perturbed certification need Gurobi** (the restricted pip licence; every pilot model fits). CBC reproduces the engineering references only.
 
 ## Freeze procedure (proposed)
 
-1. Independent review of this note and the config; replies recorded.
-2. The owner decides each item under "Decisions needing approval".
-3. The config is edited to match, its version set to 1.0, its status to "FROZEN", and its SHA-256 hash recorded in EXPERIMENT_PROTOCOL.md. Tag the commit.
-4. Calibration runs on pilots. The calibrated settings go into a separate, hashed calibration record, and only then does the main experiment start.
+1. **Independent implementation review** of this branch. Reviewer replies are recorded on the PR.
+2. **Owner decisions** O1–O8. The config and code are edited to match, with tests.
+3. **Freeze.**
+   - Set `version` to "1.0" and `status` to "FROZEN v1.0 (date)".
+   - Record the file's SHA-256 in EXPERIMENT_PROTOCOL.md and tag the commit.
+   - From then on, deviations go in a dated deviation log and are never edited into the frozen file.
+4. **Calibration** on Cursor under the frozen config (`docs/execution-guide.md`, steps 2–5).
+   - Build the stage-1 record, then run the runtime-matching campaign on the same hardware.
+   - Build the final record and record its SHA-256.
+   - A calibration run under any other config is refused by the record builder.
+5. **Evaluation authorization.**
+   - The owner commits `authorizations/evaluation.json` naming the config SHA-256 and the calibration-record SHA-256.
+   - Until then, the runner refuses every evaluation job before spending any compute.
+6. **Evaluation** in the order of `docs/execution-guide.md`, with durable sync after every session and the completeness audit before analysis.

@@ -1,4 +1,106 @@
-# Computational budget from the timing pilot
+# Computational budget
+
+**Pilot geometries and synthetic jobs only.** No evaluation geometry was run and no sample quality was recorded.
+
+This report has two parts:
+
+- **The rc2 budget** (first): every approved component of `configs/experiment-v1.0-rc2.json`, with run counts taken directly from the job enumeration (`qfea.experiment`). The runner and the budget therefore cannot disagree.
+- **The PR #3 timing pilot** (below): the measurements most per-run costs still come from, under the rc1 counts. It is kept unchanged as the record of that pilot.
+
+Labels used throughout:
+
+- **Measured:** timed on this machine.
+- **Extrapolated:** computed from measured primitives with a stated model.
+- **Assumed:** a stated assumption, not measured.
+- **Policy bound:** the most the approved policy allows.
+
+## rc2 budget (approved design, 2026-12-18)
+
+Data and scripts: `results/timing/budget_rc2.json` (`scripts/budget_rc2.py`), new measurements in `results/timing/timing_rc2.json` (`scripts/timing_rc2.py`, about 40 s), and the PR #3 data below.
+
+### Summary
+
+| | Optimistic | Expected | Conservative |
+| --- | --- | --- | --- |
+| Jobs (all experiments) | 71,622 | 71,622 | 71,622 |
+| CPU hours, including overhead | 20.8 | 42.5 | 158.7 |
+| Wall time, 4 workers (Cursor) | 6.1 h | 14.2 h | 66.1 h |
+| 2-hour sessions | 5 (4 + 1 certification) | 8 (7 + 1) | 35 (25 + 10) |
+| Peak memory, 4 workers | 0.64 GB | 0.80 GB | 1.28 GB |
+| Storage: result records / compressed durable archives | 0.81 GB / about 0.2 GB | same | same |
+
+**Everything approved fits** a few days of 2-hour sessions on 4 cores even in the conservative case. No scope reduction is proposed. The approved fallback ladder in EXPERIMENT_PROTOCOL.md is not needed.
+
+### By experiment (CPU hours, including overhead)
+
+| Experiment | Jobs | Optimistic | Expected | Conservative |
+| --- | --- | --- | --- | --- |
+| Calibration (pilots) | 22,188 | 6.1 | 11.1 | 33.8 |
+| Runtime matching (pilots) | 540 | 0.1 | 0.3 | 0.8 |
+| Main: annealers, random sampling, local search A and B, references, encoded minima | 22,140 | 5.2 | 10.0 | 29.6 |
+| Bone showcase | 1,134 | 0.3 | 0.6 | 2.0 |
+| Schedule check (4,000 sweeps) | 960 | 1.0 | 2.0 | 5.9 |
+| Penalty sensitivity | 4,224 | 1.1 | 2.1 | 6.3 |
+| Slack precision sweep | 1,584 | 0.4 | 0.8 | 2.5 |
+| Band tolerance sensitivity | 2,136 | 0.6 | 1.1 | 3.2 |
+| Q3b control | 264 | 0.1 | 0.1 | 0.4 |
+| Simulated coefficient perturbations, with 9-bar certification | 16,164 | 5.1 | 11.0 | 66.9 |
+| Embedding | 288 | 0.6 | 3.4 | 7.2 |
+| Runner (scheduling, claims, checkpoints) | | 0.2 | 0.2 | 0.2 |
+| **Total** | **71,622** | **20.8** | **42.5** | **158.7** |
+
+Rows are rounded; the totals are computed before rounding.
+
+Within the main experiment (expected case):
+
+- **Annealers:** 7.7 CPU-h.
+- **Matched local search B:** 1.9 CPU-h. By construction it costs what its annealer costs per run, and B-SQA is 1.7 of that.
+- **Random sampling (100,000 designs):** 0.27 CPU-h. **Local search A:** 0.01 CPU-h.
+- **References and encoded minima:** under 0.1 CPU-h together.
+
+In the conservative case the perturbation experiment dominates: 2 models per certification job at the 120–300 s policy bound.
+
+### What each number rests on
+
+| Component | Basis |
+| --- | --- |
+| Annealer runs at 100 reads × 1,000 sweeps | **Measured** per size × solver × formulation in the PR #3 pilot. Re-checked today on the 44-bar pilot through the job handler: 0.79× (SA) and 0.67× (SQA) of those medians, within the measured session drift |
+| Slack bits of calibrated Q2/Q4 models | **Assumed** weight per scenario, since it is unknown until calibration: λ = 1,000 (9 bits), 31,600 (11 bits), 1,000,000 (14 bits). The cost per bit is **interpolated** from the measured 4–16-bit plan. Calibration runs use each configuration's own bits |
+| 4,000 sweeps | **Extrapolated** with the scaling fit (checked out of sample in PR #3) |
+| Random sampling, local search A | **Measured** today on all 12 pilot instances, 2 seeds each: 0.03–0.10 s (100,000 designs) and 0.008–0.018 s (100 restarts) per run |
+| Local search B | Cost per run equals its annealer's measured cost (the matching rule) |
+| Engineering references, embeddings | **Measured** in the PR #3 probe. Heuristic embeddings at 27 and 44 bars are bounded by the 60 s timeout |
+| Encoded minima (convex MIQP with tie enumeration) | **Measured** on 660 pilot models, now including λ = 316,000 and 1,000,000 |
+| Perturbed 9-bar certification | Optimistic and expected: **measured** today, 4–15 s for Q2 and Q4 under 8-bit quantization and 1% noise (1 and 1.5 models per job). Conservative: 2 models × (90% stopping at stage 1 = 120 s, 10% extended to the 300 s cumulative cap = stage 1 + stage 2, + 10 s building per model) + 10 s per job = 306 s. The 300 s cap is enforced by allocating stage 2 only the remaining budget, because Gurobi 14 resets limits per call (measured; tested). **Policy maximum**, as a ceiling: 630 s per job (both models, both stages, overheads), 56.7 CPU-h for the 324 jobs, 17.5–35.4 h on 4 workers |
+| Runner overhead | **Measured:** 3.6 ms per job, including pool start-up (150 synthetic jobs, 2 workers) |
+| Memory | **Measured:** 97–126 MB per worker; scenarios scale it by 1, 1.25 and 2, plus 150 MB for the parent |
+| Storage | **Measured** record sizes: 12.6 kB (SA) and 12.8 kB (SQA) per annealing run with all 100 reads bit-packed; 0.9–2.5 kB for other job types. Archives are tar.gz of the same records |
+| 4-worker efficiency | **Assumed** 0.85 / 0.75 / 0.60. The 2-worker efficiency measured here was 0.85–0.91. This machine has 2 CPUs, so 4-worker efficiency could not be measured; check it on Cursor with `resources` and the first session's throughput |
+| Drift, overhead factor | As in PR #3: ×1 / ×1.01 / ×1.50 drift; ×1.05 / ×1.25 / ×1.5 overhead (assumed) |
+
+**Sessions.** The count assumes campaigns are packed into sessions:
+
+- **Usable time.** Each 2-hour window loses about 30 s at start-up, its margin and half a job per worker at the end.
+- **Certification jobs** start only if their 630 s maximum ends before the window's hard stop, so a certification window can end with up to 630 s idle per worker.
+- **One campaign per step** wastes up to one partly used session per campaign. Combining steps 7, 8, 9a and 10 into one campaign avoids this (`docs/execution-guide.md`).
+
+### Recommended execution order
+
+1. Independent implementation review; owner decisions O1–O8 (`docs/protocol-freeze-proposal.md`).
+2. Formal freeze of the protocol, before any calibration run.
+3. Calibration on the pilots (3.7 h expected on 4 workers).
+4. Calibration record, stage 1.
+5. Runtime matching on the pilots, on the evaluation hardware (minutes).
+6. Final calibration record, hashed.
+7. Evaluation authorization (owner).
+8. Main and showcase (3.5 h).
+9. Sensitivity (2.0 h).
+10. Perturbation runs (2.8 h).
+11. Certification (0.8 h expected; 17.2 h conservative; 17.5–35.4 h if every job ran to the policy maximum).
+12. Embedding (1.1 h).
+13. Audit; durable sync after every session.
+
+## PR #3 timing pilot (rc1 counts, 2026-12-16)
 
 **Exploratory, pilot geometries only.** No evaluation geometry was run, and no sample quality was recorded: the timing scripts store costs and model sizes only.
 
@@ -10,13 +112,7 @@ Data and scripts:
 | `results/timing/exact_and_embedding_probe.json` | `scripts/exact_and_embedding_probe.py` |
 | `results/timing/budget.json` and the figures | `scripts/budget_report.py` |
 
-Labels used throughout:
-
-- **Measured:** timed on this machine.
-- **Extrapolated:** computed from measured primitives with a stated model.
-- **Assumed:** a stated assumption, not measured.
-
-## Summary
+### Summary
 
 | | Optimistic | Expected | Conservative |
 | --- | --- | --- | --- |
@@ -38,7 +134,7 @@ Labels used throughout:
   - **Fallback.** The separate Gurobi certificate over invalid states runs only when the bound fails. It is a generic binary QP like the BQP route, so it may not certify beyond 9 bars.
   - **Timing.** Re-measuring the pilot MIQP times for this check moved the optimistic total from 22.0496 to 22.0513 CPU-h, timing noise across a rounding edge. It is now shown as 22.1, up from 22.0.
 
-## Machine and method
+### Machine and method
 
 **Machine (measured):** 2 logical CPUs (Intel Xeon @ 2.30 GHz, shared cloud machine), 7.8 GB RAM.
 
@@ -63,7 +159,7 @@ Labels used throughout:
 1. **OpenJij threads.** OpenJij 0.13 uses every core by default, so SQA timings would have been machine-dependent and unfair to single-threaded SA. The wrapper (`qfea/solvers.py`) now pins 1 thread and Trotter 8 explicitly. Samples with the same seed are identical at 1 and 2 threads (test added).
 2. **λ_one in the timing cells.** λ_one = 2 in the timing cells is not the proposed rule (κ·U_ref, about 104 at λ = 1,000, κ = 1.5). The interleaved check below measures what that changes.
 
-## Measured per-run cost
+### Measured per-run cost
 
 Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels × 5 repeats (range in brackets). Variables and couplings are at 8 slack bits.
 
@@ -128,7 +224,7 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 - SA: speedup 1.81 (efficiency 0.91).
 - SQA: speedup 1.69 (efficiency 0.85).
 
-## Measured cost of references, controls and embeddings
+### Measured cost of references, controls and embeddings
 
 **Exact references (measured, single pilot instance per size):**
 
@@ -164,7 +260,7 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 
 **Dense models of about 180 variables reach the limit of whole-graph clique embeddings** on these topologies. This bounds any later hardware discussion. It says nothing about solution quality.
 
-## Estimated runtime
+### Estimated runtime
 
 **Method (extrapolated):**
 
@@ -213,7 +309,7 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 
 **Storage (extrapolated).** Every read stored bit-packed takes at most 200 bits, so 100 reads per run is about 2.5 kB plus energies. Across 58,008 sampled runs that is under 0.2 GB.
 
-## Bottlenecks
+### Bottlenecks
 
 1. **SQA sampling** is 86–89% of annealer time at every size. Its cost is linear in Trotter number, reads and sweeps, so any change to those moves the budget directly.
 2. **Calibration** is the largest single component (17,280 runs, all four formulations over the 9-point weight grid, 2 values of κ, 10 seeds). It runs on pilots only, and it must finish before the main experiment.
@@ -223,7 +319,7 @@ Median end-to-end seconds per run at 100 reads × 1,000 sweeps, over 3 levels ×
 
 Exact engineering references, the MIQP-certified encoded minima and the controls together cost under 0.5 CPU-h in every scenario.
 
-## Hardware and execution strategy
+### Hardware and execution strategy
 
 - **No GPU, cluster or cloud allocation is needed.** A dedicated machine with 8 or more physical cores finishes the expected plan in about a day, and the conservative one in about two to three days. This 2-core machine would need roughly 1–3 days of uninterrupted running. A dedicated machine is preferred, because between-session drift on a shared machine reached 1.5×.
 - **Parallelize across runs, not within them.** Use one single-threaded worker per physical core, which keeps per-run times comparable between samplers and matches the timing pilot. Gurobi runs with 1 thread.
@@ -235,7 +331,7 @@ Exact engineering references, the MIQP-certified encoded minima and the controls
   4. the sensitivity, perturbation and embedding experiments.
 - **Record runtime as descriptive only.** Compare runtimes only within a session, and record the load average per batch.
 
-## Measured, extrapolated and assumed
+### Measured, extrapolated and assumed
 
 | Quantity | Status |
 | --- | --- |
@@ -250,7 +346,7 @@ Exact engineering references, the MIQP-certified encoded minima and the controls
 | Heuristic embeddings at 27 and 44 bars | Bounded by the timeout (assumed) |
 | Parallel efficiency beyond 2 workers, overhead factors | Assumed |
 
-## Reproduce
+### Reproduce
 
 ```bash
 python3 scripts/timing_pilot.py                         # all timing plans

@@ -136,10 +136,16 @@ def test_core_run_count_matches_protocol():
 
 
 # ---------------------------------------------------------------------- saved pilot results
+RC1_WEIGHTS = (10, 31.6, 100, 316, 1000, 3160, 10000, 31600, 100000)
+NEW_WEIGHTS = (316000, 1000000)
+
+
 def test_encoded_minima_pilot_results_match_the_reported_findings():
-    """docs/threshold-sensitivity.md quotes these counts; keep them tied to the saved data."""
+    """docs/threshold-sensitivity.md quotes these counts; keep them tied to the saved data.
+    The 9 rc1 weights keep their reported counts; the 2 weights added in rc2 are checked below."""
     d = json.loads((ROOT / "results" / "phase0" / "encoded_minima_pilot.json").read_text())
-    models = [m for r in d["instances"].values() for m in r["models"].values()]
+    assert d["lam_grid"] == [float(x) for x in RC1_WEIGHTS + NEW_WEIGHTS]
+    models = [m for r in d["instances"].values() for m in r["models"].values() if m["lam_target"] in RC1_WEIGHTS]
     assert len(models) == 12 * 5 * 9
     assert all(m["certified"] and m["unrestricted"] for m in models)
     # Follow-up review: every pilot minimum is proved for the FULL binary model by the penalty
@@ -147,11 +153,12 @@ def test_encoded_minima_pilot_results_match_the_reported_findings():
     assert all(m["domain"]["scope"] == "full binary model" and m["domain"]["method"] == "penalty bound" for m in models)
     assert all(m["lam_one"] - m["energy"] > 1e-7 for m in models)
     chk = d["unrestricted_check"]
-    assert chk["models"] == 540 and chk["proved_by_penalty_bound"] == 540 and chk["exceptions"] == []
+    assert chk["models"] == 660 and chk["proved_by_penalty_bound"] == 659
+    assert chk["exceptions"] == ["44b-medium Q2,lam=1e+06"]  # the one uncertified model (not a penalty-bound failure)
     assert chk["min_ratio_lam_one_over_energy"] >= 1.5 - 1e-12  # kappa = 1.5 and E* <= U_ref
     above = below = opt_above = infeasible_below = 0
     for r in d["instances"].values():
-        for lam in d["lam_grid"]:
+        for lam in RC1_WEIGHTS:
             q4, q2 = r["models"][f"Q4,lam={lam:g}"], r["models"][f"Q2,lam={lam:g}"]
             assert q4["feasible"] == q2["feasible"] and q4["mass_gap"] == pytest.approx(q2["mass_gap"], abs=1e-12)
             if lam >= r["weight_needed"]:
@@ -169,6 +176,30 @@ def test_encoded_minima_pilot_results_match_the_reported_findings():
         by_kind.setdefault(m["kind"], []).append(m["ground_class"]["0.01"] == "all minimizers succeed")
     assert {k: sum(v) for k, v in by_kind.items()} == {"Q1": 0, "Q3 f=0.5": 0, "Q3 f=0.75": 1, "Q4": 59, "Q2": 59}
     assert all(len(v) == 108 for v in by_kind.values())
+
+
+def test_the_two_new_weights_certify_except_one_precision_limited_model():
+    """rc2 extension (Decision 7): 120 models at 316,000 and 1,000,000."""
+    d = json.loads((ROOT / "results" / "phase0" / "encoded_minima_pilot.json").read_text())
+    new = [(n, m) for n, r in d["instances"].items() for m in r["models"].values() if m["lam_target"] in NEW_WEIGHTS]
+    assert len(new) == 120
+    unc = [(n, m["kind"], m["lam_target"]) for n, m in new if not m["certified"]]
+    assert unc == [("44b-medium", "Q2", 1000000.0)] and d["uncertified"] == ["44b-medium Q2,lam=1e+06"]
+    ok = [m for _, m in new if m["certified"]]
+    assert all(m["unrestricted"] and m["n_minimizers"] == 1 and not m["near_ties"] for m in ok)
+    # two more models at 1,000,000 have a certified minimum but an incomplete tie enumeration (the
+    # second solve fails the same agreement check); their ground class is unresolved, never guessed
+    open_ties = sorted((n, m["kind"]) for n, m in new if m["certified"] and not m["complete"])
+    assert open_ties == [("27b-easy", "Q3 f=0.75"), ("44b-easy", "Q1")]
+    assert all(set(m["ground_class"].values()) == {"unresolved"} for _, m in new if m["certified"] and not m["complete"])
+    # every pilot's weight needed is below 316,000, so Q2 and Q4 minima are the optimum wherever certified
+    assert all(m["feasible"] and abs(m["mass_gap"]) < 1e-9 for m in ok if m["kind"] in ("Q2", "Q4"))
+    assert not any(m["ground_class"]["0.01"] == "all minimizers succeed" for m in ok if m["kind"] not in ("Q2", "Q4"))
+    assert sum(m["ground_class"]["0.01"] == "all minimizers succeed" for m in ok) == 47  # 24 Q4 + 23 Q2
+    # the precision finding: resolution bound 21x / 68x the tie tolerance; observed spread up to 1e-8
+    res = {lam: max(m["numerics"]["resolution_over_tie_tol"] for _, m in new if m["lam_target"] == lam) for lam in NEW_WEIGHTS}
+    assert 20 < res[316000] < 23 and 66 < res[1000000] < 70
+    assert max(m["numerics"]["observed_spread"] for _, m in new) < 1.1e-8
 
 
 def test_budget_counts_the_planned_runs_and_orders_the_scenarios():

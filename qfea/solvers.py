@@ -23,13 +23,32 @@ def _relabelled(bqm: dimod.BinaryQuadraticModel):
     return bqm.relabel_variables(mapping, inplace=False), order
 
 
+def _plain(v):
+    """JSON-safe copy of sampler info (numbers, strings, lists, dicts); arrays summarized."""
+    import numpy as np
+
+    if isinstance(v, dict):
+        # dropped: per-sweep timings and OpenJij's per-read Trotter-replica dump ("system", ~20 kB
+        # a run); kept: schedule, sampling and execution times
+        return {str(k): _plain(x) for k, x in v.items() if k not in ("list_exec_times", "system")}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, np.ndarray):
+        return {"array_len": int(v.size)}
+    if isinstance(v, (np.floating, float)):
+        return float(v)
+    if isinstance(v, (np.integer, int, bool)):
+        return v.item() if hasattr(v, "item") else v
+    return str(v)
+
+
 def _collect(sampleset, order, seconds: float) -> dict:
     records = []
     for datum in sampleset.data(["sample", "energy", "num_occurrences"]):
         sample = {order[n]: int(val) for n, val in datum.sample.items()}
         for _ in range(int(datum.num_occurrences)):
             records.append({"sample": sample, "energy": float(datum.energy)})
-    return {"reads": records, "seconds": seconds}
+    return {"reads": records, "seconds": seconds, "info": _plain(dict(sampleset.info))}
 
 
 def simulated_annealing(bqm, num_reads: int, num_sweeps: int, seed: int) -> dict:

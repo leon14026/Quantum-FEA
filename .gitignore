@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+
+# campaign outputs (results go to durable storage, not this branch)
+results/campaigns/

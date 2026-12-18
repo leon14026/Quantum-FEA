@@ -1,0 +1,984 @@
+{
+ "config": "configs/experiment-v1.0-rc2.json",
+ "config_sha256": "d32f71b9d4548034bc3d654742c85ea04acfe25e4c0f5b436c8abdbf08c75775",
+ "counts": {
+  "calibration": {
+   "anneal": 21120,
+   "encoded_minimum": 1056,
+   "engineering_reference": 12
+  },
+  "runtime_matching": {
+   "anneal": 480,
+   "local_search_A": 60
+  },
+  "main": {
+   "anneal": 14400,
+   "random_sampling": 1800,
+   "local_search_A": 1800,
+   "local_search_B-SA": 1800,
+   "local_search_B-SQA": 1800,
+   "engineering_reference": 60,
+   "encoded_minimum": 480
+  },
+  "showcase": {
+   "anneal": 1080,
+   "engineering_reference": 18,
+   "encoded_minimum": 36
+  },
+  "schedule_check": {
+   "anneal": 960
+  },
+  "penalty_sensitivity": {
+   "anneal": 3840,
+   "encoded_minimum": 384
+  },
+  "slack_precision_sweep": {
+   "anneal": 1440,
+   "encoded_minimum": 144
+  },
+  "band_tolerance_sensitivity": {
+   "anneal": 1920,
+   "encoded_minimum": 192,
+   "engineering_reference": 24
+  },
+  "q3_controls": {
+   "anneal": 240,
+   "encoded_minimum": 24
+  },
+  "quantization_noise": {
+   "perturbed_anneal": 15840,
+   "perturbed_certification": 324
+  },
+  "embedding": {
+   "embedding": 288
+  }
+ },
+ "total_jobs": 71622,
+ "scenarios": {
+  "optimistic": {
+   "assumptions": {
+    "timing_stat": "median",
+    "overhead": 1.05,
+    "sweeps": 1000,
+    "drift": "none",
+    "weights": "rule",
+    "efficiency": {
+     "2": "measured",
+     "4": 0.85,
+     "8": 0.8
+    },
+    "calibrated_weight_assumed": 1000.0,
+    "calibrated_bits_assumed": {
+     "Q4": 9,
+     "Q2": 9
+    },
+    "drift_factor": 1.0,
+    "weight_factors": {
+     "SA": 0.6170256672153506,
+     "SQA": 0.7013510508359843
+    },
+    "parallel_efficiency_4_workers": 0.85,
+    "certification_seconds_per_job": 5.655189548999942,
+    "certification_estimate": "1 model x median measured 9-bar certification (one stage)"
+   },
+   "components": {
+    "band_tolerance_sensitivity / anneal": {
+     "cpu_seconds": 1882.795481619049,
+     "jobs": 1920,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.300203243884486,
+     "cpu_hours": 0.5229987448941803
+    },
+    "band_tolerance_sensitivity / encoded_minimum": {
+     "cpu_seconds": 11.446894800008067,
+     "jobs": 192,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.0031796930000022408
+    },
+    "band_tolerance_sensitivity / engineering_reference": {
+     "cpu_seconds": 74.47683334199428,
+     "jobs": 24,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.02068800926166508
+    },
+    "calibration / anneal": {
+     "cpu_seconds": 20718.623132312136,
+     "jobs": 21120,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.523614318826598,
+     "cpu_hours": 5.755173092308927
+    },
+    "calibration / encoded_minimum": {
+     "cpu_seconds": 62.95792140004437,
+     "jobs": 1056,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.017488311500012326
+    },
+    "calibration / engineering_reference": {
+     "cpu_seconds": 37.23841667099714,
+     "jobs": 12,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.01034400463083254
+    },
+    "embedding / embedding": {
+     "cpu_seconds": 2050.019898623883,
+     "jobs": 288,
+     "basis": "measured, bounded by the 60 s timeout",
+     "max_job_seconds": 7.118124647999593,
+     "cpu_hours": 0.5694499718399675
+    },
+    "main / anneal": {
+     "cpu_seconds": 14120.966112142369,
+     "jobs": 14400,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.300203243884486,
+     "cpu_hours": 3.9224905867062136
+    },
+    "main / encoded_minimum": {
+     "cpu_seconds": 28.617237000020168,
+     "jobs": 480,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.007949232500005602
+    },
+    "main / engineering_reference": {
+     "cpu_seconds": 186.1920833549857,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.05172002315416269
+    },
+    "main / local_search-A": {
+     "cpu_seconds": 22.09537980005507,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.017906709500039142,
+     "cpu_hours": 0.006137605500015297
+    },
+    "main / local_search-B-SA": {
+     "cpu_seconds": 391.1473871924741,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 0.5247900271474271,
+     "cpu_hours": 0.10865205199790948
+    },
+    "main / local_search-B-SQA": {
+     "cpu_seconds": 3058.5825530112356,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 3.812029379399492,
+     "cpu_hours": 0.8496062647253433
+    },
+    "main / random_sampling": {
+     "cpu_seconds": 108.3665562749502,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.09640051349992973,
+     "cpu_hours": 0.030101821187486166
+    },
+    "penalty_sensitivity / anneal": {
+     "cpu_seconds": 3765.5909632381085,
+     "jobs": 3840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.300203243884486,
+     "cpu_hours": 1.0459974897883635
+    },
+    "penalty_sensitivity / encoded_minimum": {
+     "cpu_seconds": 22.893789600016135,
+     "jobs": 384,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.0063593860000044815
+    },
+    "q3_controls / anneal": {
+     "cpu_seconds": 209.05598076851058,
+     "jobs": 240,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 3.5419426963717244,
+     "cpu_hours": 0.05807110576903072
+    },
+    "q3_controls / encoded_minimum": {
+     "cpu_seconds": 1.4308618500010084,
+     "jobs": 24,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.0003974616250002801
+    },
+    "quantization_noise / perturbed_anneal": {
+     "cpu_seconds": 15533.062723356301,
+     "jobs": 15840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.300203243884486,
+     "cpu_hours": 4.314739645376751
+    },
+    "quantization_noise / perturbed_certification": {
+     "cpu_seconds": 1832.2814138759813,
+     "jobs": 324,
+     "basis": "policy bound (measured 9-bar certifications for optimistic/expected)",
+     "max_job_seconds": 5.655189548999942,
+     "cpu_hours": 0.5089670594099949
+    },
+    "runtime_matching / anneal": {
+     "cpu_seconds": 470.6988704047619,
+     "jobs": 480,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.300203243884486,
+     "cpu_hours": 0.13074968622354496
+    },
+    "runtime_matching / local_search-A": {
+     "cpu_seconds": 0.7365126600018357,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 0.017906709500039142,
+     "cpu_hours": 0.0002045868500005099
+    },
+    "schedule_check / anneal": {
+     "cpu_seconds": 3597.4068420708877,
+     "jobs": 960,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 16.452605201533114,
+     "cpu_hours": 0.9992796783530243
+    },
+    "showcase / anneal": {
+     "cpu_seconds": 901.120133578994,
+     "jobs": 1080,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 3.5419426963717244,
+     "cpu_hours": 0.2503111482163872
+    },
+    "showcase / encoded_minimum": {
+     "cpu_seconds": 2.032436332001339,
+     "jobs": 36,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.0005645656477781498
+    },
+    "showcase / engineering_reference": {
+     "cpu_seconds": 51.63847271399618,
+     "jobs": 18,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.014344020198332271
+    },
+    "slack_precision_sweep / anneal": {
+     "cpu_seconds": 1489.808141956982,
+     "jobs": 1440,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 4.368226342103727,
+     "cpu_hours": 0.4138355949880505
+    },
+    "slack_precision_sweep / encoded_minimum": {
+     "cpu_seconds": 8.58517110000605,
+     "jobs": 144,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.14895554500000685,
+     "cpu_hours": 0.0023847697500016807
+    }
+   },
+   "by_experiment_cpu_hours": {
+    "band_tolerance_sensitivity": 0.5468664471558469,
+    "calibration": 5.78300540843977,
+    "embedding": 0.5694499718399675,
+    "main": 4.976657585771291,
+    "penalty_sensitivity": 1.052356875788362,
+    "q3_controls": 0.058468567394030994,
+    "quantization_noise": 4.823706704786957,
+    "runtime_matching": 0.13095427307354549,
+    "schedule_check": 0.9992796783530243,
+    "showcase": 0.2652197340624978,
+    "slack_precision_sweep": 0.4162203647380525
+   },
+   "runner_overhead_cpu_hours": 0.14355762000523611,
+   "cpu_hours_with_overhead": 20.75403039297863,
+   "wall_hours_4_workers": 6.104126586170186,
+   "sessions_2h": {
+    "general": 4,
+    "certification (dispatch bound 630 s)": 1,
+    "total": 5
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 17.51029411764706,
+    "sessions_2h": 10,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
+   },
+   "peak_memory_gb_4_workers": 0.6404876708984375,
+   "storage": {
+    "records_gb": 0.809251158,
+    "durable_archives_gb_approx": 0.2023127895,
+    "note": "records measured per type; archives are tar.gz of the same records (about 4x smaller)"
+   }
+  },
+  "expected": {
+   "assumptions": {
+    "timing_stat": "q3",
+    "overhead": 1.25,
+    "sweeps": 1000,
+    "drift": "median",
+    "weights": "timing",
+    "efficiency": {
+     "2": "measured x 0.95",
+     "4": 0.75,
+     "8": 0.7
+    },
+    "calibrated_weight_assumed": 31600.0,
+    "calibrated_bits_assumed": {
+     "Q4": 11,
+     "Q2": 11
+    },
+    "drift_factor": 1.0139121145429417,
+    "weight_factors": {
+     "SA": 1.0,
+     "SQA": 1.0
+    },
+    "parallel_efficiency_4_workers": 0.75,
+    "certification_seconds_per_job": 21.88612089150024,
+    "certification_estimate": "1.5 models x slowest measured 9-bar certification (one stage)"
+   },
+   "components": {
+    "band_tolerance_sensitivity / anneal": {
+     "cpu_seconds": 2971.7570986423034,
+     "jobs": 1920,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.436663078153281,
+     "cpu_hours": 0.8254880829561954
+    },
+    "band_tolerance_sensitivity / encoded_minimum": {
+     "cpu_seconds": 22.038724608001303,
+     "jobs": 192,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.006121867946667028
+    },
+    "band_tolerance_sensitivity / engineering_reference": {
+     "cpu_seconds": 74.47683334199428,
+     "jobs": 24,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.02068800926166508
+    },
+    "calibration / anneal": {
+     "cpu_seconds": 31800.94966437992,
+     "jobs": 21120,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.665630163242413,
+     "cpu_hours": 8.833597128994423
+    },
+    "calibration / encoded_minimum": {
+     "cpu_seconds": 121.21298534400717,
+     "jobs": 1056,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.033670273706668655
+    },
+    "calibration / engineering_reference": {
+     "cpu_seconds": 37.23841667099714,
+     "jobs": 12,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.01034400463083254
+    },
+    "embedding / embedding": {
+     "cpu_seconds": 9665.00994931193,
+     "jobs": 288,
+     "basis": "measured, bounded by the 60 s timeout",
+     "max_job_seconds": 33.5590623239998,
+     "cpu_hours": 2.684724985919981
+    },
+    "main / anneal": {
+     "cpu_seconds": 22288.178239817404,
+     "jobs": 14400,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.436663078153281,
+     "cpu_hours": 6.191160622171501
+    },
+    "main / encoded_minimum": {
+     "cpu_seconds": 55.09681152000326,
+     "jobs": 480,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.015304669866667571
+    },
+    "main / engineering_reference": {
+     "cpu_seconds": 186.1920833549857,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.05172002315416269
+    },
+    "main / local_search-A": {
+     "cpu_seconds": 26.4060387000427,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.021281904000034046,
+     "cpu_hours": 0.007335010750011861
+    },
+    "main / local_search-B-SA": {
+     "cpu_seconds": 684.2152400132501,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 0.9092227652468227,
+     "cpu_hours": 0.19005978889256947
+    },
+    "main / local_search-B-SQA": {
+     "cpu_seconds": 4839.165723924188,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 5.972864375589188,
+     "cpu_hours": 1.3442127010900522
+    },
+    "main / random_sampling": {
+     "cpu_seconds": 765.9070091998501,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.677469353999868,
+     "cpu_hours": 0.21275194699995836
+    },
+    "penalty_sensitivity / anneal": {
+     "cpu_seconds": 5943.514197284564,
+     "jobs": 3840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.436663078153281,
+     "cpu_hours": 1.650976165912379
+    },
+    "penalty_sensitivity / encoded_minimum": {
+     "cpu_seconds": 44.077449216002606,
+     "jobs": 384,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.012243735893334056
+    },
+    "q3_controls / anneal": {
+     "cpu_seconds": 319.7708742494281,
+     "jobs": 240,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 5.3321816400259605,
+     "cpu_hours": 0.08882524284706336
+    },
+    "q3_controls / encoded_minimum": {
+     "cpu_seconds": 2.754840576000163,
+     "jobs": 24,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.0007652334933333785
+    },
+    "quantization_noise / perturbed_anneal": {
+     "cpu_seconds": 24516.99606379927,
+     "jobs": 15840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.436663078153281,
+     "cpu_hours": 6.810276684388686
+    },
+    "quantization_noise / perturbed_certification": {
+     "cpu_seconds": 7091.10316884613,
+     "jobs": 324,
+     "basis": "policy bound (measured 9-bar certifications for optimistic/expected)",
+     "max_job_seconds": 21.88612089150024,
+     "cpu_hours": 1.969750880235036
+    },
+    "runtime_matching / anneal": {
+     "cpu_seconds": 742.9392746605812,
+     "jobs": 480,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.436663078153281,
+     "cpu_hours": 0.20637202073905034
+    },
+    "runtime_matching / local_search-A": {
+     "cpu_seconds": 0.8802012900014233,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 0.021281904000034046,
+     "cpu_hours": 0.0002445003583337287
+    },
+    "schedule_check / anneal": {
+     "cpu_seconds": 5677.65420720902,
+     "jobs": 960,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 24.62671423513432,
+     "cpu_hours": 1.5771261686691722
+    },
+    "showcase / anneal": {
+     "cpu_seconds": 1608.2470134912114,
+     "jobs": 1080,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 5.928643367339404,
+     "cpu_hours": 0.4467352815253365
+    },
+    "showcase / encoded_minimum": {
+     "cpu_seconds": 4.009656068000254,
+     "jobs": 36,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.0011137933522222929
+    },
+    "showcase / engineering_reference": {
+     "cpu_seconds": 51.63847271399618,
+     "jobs": 18,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.014344020198332271
+    },
+    "slack_precision_sweep / anneal": {
+     "cpu_seconds": 2378.80274782667,
+     "jobs": 1440,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 6.5762049470343955,
+     "cpu_hours": 0.6607785410629639
+    },
+    "slack_precision_sweep / encoded_minimum": {
+     "cpu_seconds": 16.529043456000977,
+     "jobs": 144,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.24533289900000455,
+     "cpu_hours": 0.004591400960000272
+    }
+   },
+   "by_experiment_cpu_hours": {
+    "band_tolerance_sensitivity": 0.8522979601645274,
+    "calibration": 8.87761140733197,
+    "embedding": 2.684724985919981,
+    "main": 8.01254476292483,
+    "penalty_sensitivity": 1.6632199018056972,
+    "q3_controls": 0.08959047634039678,
+    "quantization_noise": 8.78002756462328,
+    "runtime_matching": 0.20661652109738407,
+    "schedule_check": 1.5771261686691722,
+    "showcase": 0.4621930950758908,
+    "slack_precision_sweep": 0.6653699420229638
+   },
+   "runner_overhead_cpu_hours": 0.14355762000523611,
+   "cpu_hours_with_overhead": 42.51860050747729,
+   "wall_hours_4_workers": 14.172866835825763,
+   "sessions_2h": {
+    "general": 7,
+    "certification (dispatch bound 630 s)": 1,
+    "total": 8
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 23.625,
+    "sessions_2h": 14,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
+   },
+   "peak_memory_gb_4_workers": 0.8006095886230469,
+   "storage": {
+    "records_gb": 0.809251158,
+    "durable_archives_gb_approx": 0.2023127895,
+    "note": "records measured per type; archives are tar.gz of the same records (about 4x smaller)"
+   }
+  },
+  "conservative": {
+   "assumptions": {
+    "timing_stat": "max",
+    "overhead": 1.5,
+    "sweeps": 1000,
+    "drift": "max",
+    "weights": "max",
+    "efficiency": {
+     "2": "measured x 0.85",
+     "4": 0.6,
+     "8": 0.55
+    },
+    "calibrated_weight_assumed": 1000000.0,
+    "calibrated_bits_assumed": {
+     "Q4": 14,
+     "Q2": 14
+    },
+    "drift_factor": 1.5013074562509667,
+    "weight_factors": {
+     "SA": 1.4861986025561182,
+     "SQA": 1.3746902011302207
+    },
+    "parallel_efficiency_4_workers": 0.6,
+    "certification_seconds_per_job": 306.0,
+    "certification_estimate": "2 models x (90% stop at stage 1 = 120 s, 10% extended to the 300 s cumulative cap = stage 1 + stage 2, + 10 s building per model) + 10 s per job"
+   },
+   "components": {
+    "band_tolerance_sensitivity / anneal": {
+     "cpu_seconds": 7457.903964475552,
+     "jobs": 1920,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 2.071639990132098
+    },
+    "band_tolerance_sensitivity / encoded_minimum": {
+     "cpu_seconds": 77.14410225601023,
+     "jobs": 192,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.021428917293336174
+    },
+    "band_tolerance_sensitivity / engineering_reference": {
+     "cpu_seconds": 74.47683334199428,
+     "jobs": 24,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.02068800926166508
+    },
+    "calibration / anneal": {
+     "cpu_seconds": 80546.77751597004,
+     "jobs": 21120,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 22.374104865547235
+    },
+    "calibration / encoded_minimum": {
+     "cpu_seconds": 424.29256240805626,
+     "jobs": 1056,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.11785904511334896
+    },
+    "calibration / engineering_reference": {
+     "cpu_seconds": 37.23841667099714,
+     "jobs": 12,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.01034400463083254
+    },
+    "embedding / embedding": {
+     "cpu_seconds": 17280.0,
+     "jobs": 288,
+     "basis": "measured, bounded by the 60 s timeout",
+     "max_job_seconds": 60.0,
+     "cpu_hours": 4.8
+    },
+    "main / anneal": {
+     "cpu_seconds": 55934.27973356652,
+     "jobs": 14400,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 15.537299925990698
+    },
+    "main / encoded_minimum": {
+     "cpu_seconds": 192.86025564002557,
+     "jobs": 480,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.05357229323334044
+    },
+    "main / engineering_reference": {
+     "cpu_seconds": 186.1920833549857,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.05172002315416269
+    },
+    "main / local_search-A": {
+     "cpu_seconds": 26.4060387000427,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.021281904000034046,
+     "cpu_hours": 0.007335010750011861
+    },
+    "main / local_search-B-SA": {
+     "cpu_seconds": 1766.0052997351152,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 2.3707370702997643,
+     "cpu_hours": 0.4905570277041987
+    },
+    "main / local_search-B-SQA": {
+     "cpu_seconds": 12144.482902340647,
+     "jobs": 1800,
+     "basis": "matched to the annealer (measured annealer cost)",
+     "max_job_seconds": 14.491548379772237,
+     "cpu_hours": 3.373467472872402
+    },
+    "main / random_sampling": {
+     "cpu_seconds": 765.9070091998501,
+     "jobs": 1800,
+     "basis": "measured",
+     "max_job_seconds": 0.677469353999868,
+     "cpu_hours": 0.21275194699995836
+    },
+    "penalty_sensitivity / anneal": {
+     "cpu_seconds": 14915.807928951206,
+     "jobs": 3840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 4.143279980264224
+    },
+    "penalty_sensitivity / encoded_minimum": {
+     "cpu_seconds": 154.28820451202046,
+     "jobs": 384,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.04285783458667235
+    },
+    "q3_controls / anneal": {
+     "cpu_seconds": 860.22307074566,
+     "jobs": 240,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 14.363257005933617,
+     "cpu_hours": 0.23895085298490557
+    },
+    "q3_controls / encoded_minimum": {
+     "cpu_seconds": 9.643012782001279,
+     "jobs": 24,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.0026786146616670217
+    },
+    "quantization_noise / perturbed_anneal": {
+     "cpu_seconds": 61527.707706921974,
+     "jobs": 15840,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 17.091029918589438
+    },
+    "quantization_noise / perturbed_certification": {
+     "cpu_seconds": 99144.0,
+     "jobs": 324,
+     "basis": "policy bound (measured 9-bar certifications for optimistic/expected)",
+     "max_job_seconds": 306.0,
+     "cpu_hours": 27.54
+    },
+    "runtime_matching / anneal": {
+     "cpu_seconds": 1864.4759911188814,
+     "jobs": 480,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 0.5179099975330226
+    },
+    "runtime_matching / local_search-A": {
+     "cpu_seconds": 0.8802012900014233,
+     "jobs": 60,
+     "basis": "measured",
+     "max_job_seconds": 0.021281904000034046,
+     "cpu_hours": 0.0002445003583337287
+    },
+    "schedule_check / anneal": {
+     "cpu_seconds": 14247.471165690045,
+     "jobs": 960,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 58.043976999014966,
+     "cpu_hours": 3.957630879358346
+    },
+    "showcase / anneal": {
+     "cpu_seconds": 4640.063575164275,
+     "jobs": 1080,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.170904250219403,
+     "cpu_hours": 1.288906548656743
+    },
+    "showcase / encoded_minimum": {
+     "cpu_seconds": 13.895655596001689,
+     "jobs": 36,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.003859904332222691
+    },
+    "showcase / engineering_reference": {
+     "cpu_seconds": 51.63847271399618,
+     "jobs": 18,
+     "basis": "measured",
+     "max_job_seconds": 5.695208210999681,
+     "cpu_hours": 0.014344020198332271
+    },
+    "slack_precision_sweep / anneal": {
+     "cpu_seconds": 6034.633782724497,
+     "jobs": 1440,
+     "basis": "measured (bits/sweeps extrapolated)",
+     "max_job_seconds": 15.577965956141307,
+     "cpu_hours": 1.6762871618679158
+    },
+    "slack_precision_sweep / encoded_minimum": {
+     "cpu_seconds": 57.85807669200767,
+     "jobs": 144,
+     "basis": "measured (convex MIQP, 660 pilot models)",
+     "max_job_seconds": 0.8398083460001544,
+     "cpu_hours": 0.016071687970002132
+    }
+   },
+   "by_experiment_cpu_hours": {
+    "band_tolerance_sensitivity": 2.113756916687101,
+    "calibration": 22.50230791529165,
+    "embedding": 4.8,
+    "main": 19.72670370070633,
+    "penalty_sensitivity": 4.186137814850865,
+    "q3_controls": 0.2416294676465726,
+    "quantization_noise": 44.63102991859662,
+    "runtime_matching": 0.5181544978913564,
+    "schedule_check": 3.957630879358346,
+    "showcase": 1.3071104731872982,
+    "slack_precision_sweep": 1.6923588498379154
+   },
+   "runner_overhead_cpu_hours": 0.14355762000523611,
+   "cpu_hours_with_overhead": 158.73056708107555,
+   "wall_hours_4_workers": 66.13773628378148,
+   "sessions_2h": {
+    "general": 25,
+    "certification (dispatch bound 630 s)": 10,
+    "total": 35
+   },
+   "certification_policy_maximum": {
+    "seconds_per_job": 630,
+    "jobs": 324,
+    "cpu_hours": 56.7,
+    "wall_hours_4_workers_with_overhead": 35.4375,
+    "sessions_2h": 20,
+    "rule": "every job certifies 2 distinct models and both run both stages to the 300 s cap"
+   },
+   "peak_memory_gb_4_workers": 1.280975341796875,
+   "storage": {
+    "records_gb": 0.809251158,
+    "durable_archives_gb_approx": 0.2023127895,
+    "note": "records measured per type; archives are tar.gz of the same records (about 4x smaller)"
+   }
+  }
+ },
+ "measured_inputs": {
+  "two_worker_efficiency": 0.8468358353342463,
+  "runner_overhead_s_per_job": 0.003607881880000908,
+  "production_check_44b": {
+   "SA": {
+    "wall_seconds": 0.689397371000041,
+    "end_to_end": 0.6882587310001327,
+    "sample_seconds": 0.4906413009998687,
+    "record_bytes": 12580,
+    "canonical_bytes": 9687,
+    "variables": 184
+   },
+   "SQA": {
+    "wall_seconds": 3.61994040400009,
+    "end_to_end": 3.6197747489998164,
+    "sample_seconds": 3.3320098529998177,
+    "record_bytes": 12793,
+    "canonical_bytes": 9872,
+    "variables": 184
+   },
+   "peak_rss_mb_this_process": 96.54296875,
+   "timing_pilot_reference_median": {
+    "SA": 0.8713171160000002,
+    "SQA": 5.4009544059999826
+   },
+   "ratio_to_timing_pilot": {
+    "SA": 0.7899061298827195,
+    "SQA": 0.6702102030297769
+   }
+  },
+  "controls": {
+   "9b": {
+    "random_100k_seconds": {
+     "median": 0.03275424999992538,
+     "max": 0.2452545480000481
+    },
+    "local_search_A_seconds": {
+     "median": 0.008271447000083754,
+     "max": 0.009123305999992226
+    },
+    "local_search_A_evaluations_median": 8785.0,
+    "seconds_per_evaluation_median": 9.420042245983638e-07,
+    "runs": 6
+   },
+   "14b": {
+    "random_100k_seconds": {
+     "median": 0.041820106999921336,
+     "max": 0.3259908629997881
+    },
+    "local_search_A_seconds": {
+     "median": 0.010165471000050275,
+     "max": 0.011288365000154954
+    },
+    "local_search_A_evaluations_median": 24344.0,
+    "seconds_per_evaluation_median": 4.1758112397661084e-07,
+    "runs": 6
+   },
+   "27b": {
+    "random_100k_seconds": {
+     "median": 0.06983969900011289,
+     "max": 0.4533008109999628
+    },
+    "local_search_A_seconds": {
+     "median": 0.012757216499949209,
+     "max": 0.016986510999913662
+    },
+    "local_search_A_evaluations_median": 55207.0,
+    "seconds_per_evaluation_median": 2.3712998188062272e-07,
+    "runs": 6
+   },
+   "44b": {
+    "random_100k_seconds": {
+     "median": 0.09640051349992973,
+     "max": 0.677469353999868
+    },
+    "local_search_A_seconds": {
+     "median": 0.017906709500039142,
+     "max": 0.021281904000034046
+    },
+    "local_search_A_evaluations_median": 99922.0,
+    "seconds_per_evaluation_median": 1.8060749929734619e-07,
+    "runs": 6
+   }
+  },
+  "certification_9b_short_limit": {
+   "Q2 quant8": {
+    "certified": true,
+    "seconds": 3.6328994039999998,
+    "abs_gap": 0.0,
+    "would_extend_at_0.01": false,
+    "variables": 45
+   },
+   "Q2 add1%": {
+    "certified": true,
+    "seconds": 7.4700251829999615,
+    "abs_gap": 0.0,
+    "would_extend_at_0.01": false,
+    "variables": 45
+   },
+   "Q4 quant8": {
+    "certified": true,
+    "seconds": 14.59074726100016,
+    "abs_gap": 0.0,
+    "would_extend_at_0.01": false,
+    "variables": 37
+   },
+   "Q4 add1%": {
+    "certified": true,
+    "seconds": 3.8403539149999233,
+    "abs_gap": 0.0,
+    "would_extend_at_0.01": false,
+    "variables": 37
+   }
+  },
+  "record_bytes": {
+   "09b random_sampling": 1188,
+   "09b local_search-A": 941,
+   "09b local_search-B-SA": 956,
+   "09b local_search-B-SQA": 959,
+   "09b engineering_reference": 1576,
+   "09b encoded_minimum": 2145,
+   "09b perturbed_certification": 1808,
+   "09b embedding": 998,
+   "44b random_sampling": 2052,
+   "44b local_search-A": 1189,
+   "44b local_search-B-SA": 1200,
+   "44b local_search-B-SQA": 1204,
+   "44b engineering_reference": 2072,
+   "44b encoded_minimum": 2532,
+   "44b embedding": 993
+  }
+ },
+ "recommended_order": [
+  "0. Independent implementation review of this branch; owner decisions listed in docs/protocol-freeze-proposal.md",
+  "1. Formal freeze of the protocol (config status FROZEN, version 1.0) - before any calibration run",
+  "2. Calibration campaign on the pilots (21,120 annealing runs, 1,056 encoded minima, 12 references) on Cursor",
+  "3. Calibration record, stage 1 (scripts/build_calibration_record.py calibration)",
+  "4. Runtime-matching campaign on the pilots (480 annealing runs, 60 local-search runs), same hardware",
+  "5. Final calibration record (stage final); its SHA-256 is frozen",
+  "6. Evaluation authorization (authorizations/evaluation.json naming the config and record SHA-256) - owner",
+  "7. Evaluation: main (annealers, random sampling, local search A and B) and references, then the showcase",
+  "8. Sensitivity: schedule check, penalty, slack precision, band tolerance, Q3b control",
+  "9. Simulated coefficient perturbations (annealing), then their 9-bar certification in dedicated sessions",
+  "10. Embedding; completeness audit; durable sync after every session; analysis"
+ ]
+}
