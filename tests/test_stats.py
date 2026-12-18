@@ -138,3 +138,37 @@ def test_bootstrap_is_reproducible_from_its_seed():
     b = S.bootstrap(sums, n_resamples=500, seed=(S.BOOTSTRAP_STREAM, 2))
     c = S.bootstrap(sums, n_resamples=500, seed=(S.BOOTSTRAP_STREAM, 3))
     assert np.array_equal(a["draws"], b["draws"]) and not np.array_equal(a["draws"], c["draws"])
+
+
+# ---------------------------------------------------------------------- Decision 11 reporting
+def test_practical_classes_follow_the_interval_and_the_5pp_reference():
+    from qfea.stats import PRACTICAL_PP, practical_class
+
+    assert PRACTICAL_PP == 5.0
+    assert practical_class((5.5, 12.0)).startswith("practically meaningful: above")
+    assert practical_class((-20.0, -6.0)).startswith("practically meaningful: below")
+    assert practical_class((-4.0, 4.9)).startswith("practically negligible")
+    assert practical_class((-1.0, 8.0)).startswith("inconclusive")
+    assert practical_class((5.0, 9.0)).startswith("inconclusive")  # touching the threshold is not above it
+
+
+def test_family_report_applies_holm_over_the_six_contrasts_and_keeps_every_difference():
+    from qfea.stats import family_report
+
+    rng = np.random.default_rng(1)
+    sizes = (9, 27, 44, 60)
+    fam = {}
+    for i, name in enumerate(["SA Q4-Q1", "SA Q2-Q4", "SA Q3c-Q1", "SQA Q4-Q1", "SQA Q2-Q4", "SQA Q3c-Q1"]):
+        shift = 0.3 if i == 0 else 0.0  # one clear effect, five nulls
+        fam[name] = {(s, g): (float(np.sum(rng.normal(shift, 0.05, 3))), 3) for s in sizes for g in range(5)}
+    rep = family_report(fam, n_resamples=500)
+    c = rep["contrasts"]
+    assert len(c) == 6 and rep["correction"] == "Holm step-down" and rep["alpha"] == 0.05
+    assert c["SA Q4-Q1"]["statistically_significant"] and c["SA Q4-Q1"]["estimate_pp"] > 25
+    assert c["SA Q4-Q1"]["practical"].startswith("practically meaningful: above")
+    for k, v in c.items():
+        assert v["p_holm"] >= v["p_raw"]  # Holm never lowers a p-value
+        assert "estimate_pp" in v and "ci95_pp" in v  # every difference reported, significant or not
+    assert c["SA Q4-Q1"]["patterns"] == 2 ** 20
+    again = family_report(fam, n_resamples=500)
+    assert again["contrasts"]["SQA Q2-Q4"]["ci95_pp"] == c["SQA Q2-Q4"]["ci95_pp"]  # seeded

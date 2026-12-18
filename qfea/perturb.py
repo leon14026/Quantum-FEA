@@ -1,20 +1,33 @@
-"""Coefficient perturbations for the quantization and noise experiments, and their plan.
+"""Simulated coefficient perturbations for the quantization and noise experiments (Decision 9),
+and their plan. These are perturbations of the QUBO's numbers on a classical computer; they are
+not a model of, or a claim about, any quantum device.
 
-Proposed definitions (configs/experiment-v1.0-rc1.json, experiments.quantization_noise); the noise
-scale is still an owner decision. Written for the review of PR #3, item 3.
+Definitions (configs/experiment-v1.0-rc2.json, experiments.quantization_noise):
 
-Common scaling: c_max is the largest absolute linear or quadratic coefficient of the model (the
-constant offset is not a coefficient and is left unchanged).
+  Coefficients: every linear bias (one per variable, including biases that are exactly zero)
+    and every quadratic coupling stored in the model. Couplings absent from the model stay
+    absent; no new couplings are created. The constant offset is never perturbed (it does not
+    change which state is lowest) and energies keep it.
+  Common scaling: c_max = the largest absolute coefficient of the unperturbed model.
+  1. Quantization to b bits (b = 4, 6, 8) is DETERMINISTIC:
+       c -> c_max * rint(c / c_max * L) / L,  L = 2^(b-1) - 1 levels per sign,
+     round half to even; zero stays zero; |c| <= c_max, so no clipping is needed. One model per
+     setting, sampled with 15 distinct seeds; never regenerated.
+  2. Additive noise (sigma = 0.1%, 0.5%, 1%, 2%, 5% of c_max) is STOCHASTIC:
+       c -> c + sigma * c_max * e,  e ~ N(0, 1) independently per coefficient (zero biases
+     become nonzero). Gaussian, no clipping.
+  3. Relative noise (sigma = 1%, 2%, 5%) is STOCHASTIC:
+       c -> c * (1 + sigma * e),  e ~ N(0, 1) independently per coefficient (zeros stay zero).
+     No clipping: a sign flip needs e < -1/sigma = -20 at 5%, probability about 1e-88.
+  Draws: 3 independent draws per stochastic setting x 5 sampling seeds each; draw d of setting
+    s on (case, level, formulation) uses SeedSequence([60000, case, level, formulation, s, d]).
+    Coefficients are drawn in a fixed order: linear biases in the model's variable order, then
+    couplings in the model's coupling order.
+  Engineering metrics of every read are computed on the clean instance; only the sampled model
+    is perturbed.
 
-  - Quantization to b bits is DETERMINISTIC: each coefficient c becomes c_max * rint(c/c_max * L)/L
-    with L = 2^(b-1) - 1 signed levels per side (round half to even). Repeating it repeats the
-    same model, so a quantization setting has one model and 15 distinct sampling seeds.
-  - Additive noise is STOCHASTIC: c + sigma * c_max * N(0, 1), independently per coefficient.
-  - Relative noise is STOCHASTIC: c * (1 + sigma * N(0, 1)), independently per coefficient.
-    Each noise setting has 3 independent draws (noise stream 60000) and 5 sampling seeds each.
-
-Exact solves are cached by model_key, a SHA-256 of the canonical coefficients, so any model that
-repeats (for example the same deterministic setting) is solved once.
+Exact solves are cached by model_key, a SHA-256 of the canonical coefficients, so a model that
+repeats is solved once.
 """
 
 from __future__ import annotations
@@ -82,7 +95,7 @@ def noise_rng(case: int, level: int, formulation: int, setting: int, draw: int):
 
 
 def sampling_seed(case: int, level: int, method: int, setting: int, draw: int, k: int) -> int:
-    return int(np.random.SeedSequence([SAMPLING_STREAM, case, level, method, setting, draw, k]).generate_state(1)[0])
+    return int(np.random.SeedSequence([SAMPLING_STREAM, case, level, method, setting, draw, k]).generate_state(1)[0]) & 0x7FFFFFFF
 
 
 def model_key(bqm: dimod.BinaryQuadraticModel) -> str:
@@ -98,19 +111,28 @@ def model_key(bqm: dimod.BinaryQuadraticModel) -> str:
     return h.hexdigest()
 
 
+def setting_list(settings: dict) -> list[tuple[str, float]]:
+    """All settings in a fixed order (quantization, additive, relative); the position is the
+    setting index used in seeds."""
+    out = []
+    for kind in DETERMINISTIC + STOCHASTIC:
+        out.extend((kind, v) for v in settings.get(kind, []))
+    unknown = set(settings) - set(DETERMINISTIC + STOCHASTIC)
+    if unknown:
+        raise ValueError(f"unknown perturbation {sorted(unknown)}")
+    return out
+
+
 def plan(settings: dict, noise_draws: int = 3, seeds_per_draw: int = 5, deterministic_seeds: int = 15) -> list[dict]:
     """Jobs for one (instance, formulation, sampler): one entry per (setting, draw) with its
     sampling seeds. Deterministic settings get a single draw with deterministic_seeds seeds;
     stochastic settings get noise_draws independent draws with seeds_per_draw seeds each."""
     jobs = []
-    for kind, values in settings.items():
-        for v in values:
-            if kind in DETERMINISTIC:
-                jobs.append({"kind": kind, "value": v, "draw": 0, "seeds": deterministic_seeds})
-            elif kind in STOCHASTIC:
-                jobs.extend({"kind": kind, "value": v, "draw": d, "seeds": seeds_per_draw} for d in range(noise_draws))
-            else:
-                raise ValueError(f"unknown perturbation {kind}")
+    for idx, (kind, v) in enumerate(setting_list(settings)):
+        if kind in DETERMINISTIC:
+            jobs.append({"kind": kind, "value": v, "setting": idx, "draw": 0, "seeds": deterministic_seeds})
+        else:
+            jobs.extend({"kind": kind, "value": v, "setting": idx, "draw": d, "seeds": seeds_per_draw} for d in range(noise_draws))
     return jobs
 
 

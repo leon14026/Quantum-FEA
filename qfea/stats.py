@@ -17,7 +17,10 @@ independent. Everything below treats the geometry as the unit of resampling and 
     are exchangeable within each geometry, every geometry sum S_g is symmetric about 0, so all
     2^G sign patterns of (S_1, ..., S_G) are equally likely; p = share of patterns with
     |D| >= |D_observed|. With G = 20 the 1,048,576 patterns are enumerated exactly;
-  - Holm step-down adjustment over the six primary contrasts.
+  - Holm step-down adjustment over the six primary contrasts;
+  - effect sizes in absolute percentage points; statistical significance (Holm-adjusted p <=
+    alpha) and practical significance (relative to the 5-point reference) are reported side by
+    side and never merged (contrast_report, family_report).
 """
 
 from __future__ import annotations
@@ -161,3 +164,45 @@ def holm(pvalues: dict) -> dict:
         running = max(running, min(1.0, (m - i) * p))
         adj[name] = running
     return adj
+
+
+# ---------------------------------------------------------------------- reporting (Decision 11)
+PRACTICAL_PP = 5.0  # practical-significance reference, absolute percentage points
+ALPHA = 0.05
+
+
+def practical_class(ci_pp: tuple, threshold_pp: float = PRACTICAL_PP) -> str:
+    """Where the 95% interval sits relative to +/- threshold (percentage points)."""
+    lo, hi = ci_pp
+    if lo > threshold_pp:
+        return "practically meaningful: above +threshold"
+    if hi < -threshold_pp:
+        return "practically meaningful: below -threshold"
+    if -threshold_pp < lo and hi < threshold_pp:
+        return "practically negligible: inside +/-threshold"
+    return "inconclusive relative to the practical threshold"
+
+
+def contrast_report(sums: dict, n_resamples: int = 10_000, seed=(BOOTSTRAP_STREAM, 0), threshold_pp: float = PRACTICAL_PP) -> dict:
+    """One primary contrast: estimate and 95% interval in percentage points, exact sign-flip p,
+    and the practical classification. Holm adjustment is applied across the family."""
+    b = bootstrap(sums, n_resamples=n_resamples, seed=seed)
+    p = sign_flip_pvalue(sums)
+    ci = (100 * b["ci"][0], 100 * b["ci"][1])
+    return {"estimate_pp": 100 * b["estimate"], "ci95_pp": ci, "p_raw": p["p"], "test": p["method"],
+            "patterns": p["patterns"], "n_resamples": n_resamples, "practical": practical_class(ci, threshold_pp),
+            "practical_threshold_pp": threshold_pp,
+            "distance_to_threshold_pp": {"lower_ci_minus_threshold": ci[0] - threshold_pp,
+                                         "upper_ci_plus_threshold": ci[1] + threshold_pp},
+            "n_resolved_instances": sum(v[1] for v in sums.values()), "n_geometries": len(sums)}
+
+
+def family_report(contrasts: dict, alpha: float = ALPHA, **kw) -> dict:
+    """contrasts: name -> cluster sums. Seeds: contrast i uses SeedSequence([80000, i])."""
+    reports = {name: contrast_report(s, seed=(BOOTSTRAP_STREAM, i), **kw) for i, (name, s) in enumerate(sorted(contrasts.items()))}
+    adj = holm({k: v["p_raw"] for k, v in reports.items()})
+    for k, v in reports.items():
+        v["p_holm"] = adj[k]
+        v["statistically_significant"] = bool(adj[k] <= alpha)
+    return {"alpha": alpha, "correction": "Holm step-down", "contrasts": reports,
+            "note": "statistical and practical significance are reported separately; every difference is retained"}
